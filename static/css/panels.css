@@ -1,0 +1,91 @@
+/* ── Overlay ─────────────────────────────────────────────────────────────── */
+.overlay {
+  position: fixed; inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.overlay.hidden { display: none; }
+
+#settingsOverlay { background: rgba(0,0,0,0.75); backdrop-filter: blur(6px); }
+
+/* ── Ayarlar Paneli ──────────────────────────────────────────────────────── */
+.panel {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  width: min(560px, 92vw);
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.panel-header h2 { font-size: 18px; font-weight: 800; }
+
+.panel > section {
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--border);
+  overflow-y: auto;
+}
+.panel > section h3 {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text3);
+  margin-bottom: 12px;
+}
+
+.panel ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.panel ul li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text2);
+  word-break: break-all;
+}
+.panel ul li span { flex: 1; }
+.panel ul li button {
+  background: none;
+  border: none;
+  color: var(--danger);
+  cursor: pointer;
+  font-size: 14px;
+  padding: 0 2px;
+  flex-shrink: 0;
+}
+.panel ul li.empty { color: var(--text3); font-style: italic; }
+
+.panel-footer {
+  padding: 16px 24px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Ayarlar içi boyut kontrolü */
+.size-control-row { display: flex; flex-direction: column; gap: 10px; }
+.slider-row { display: flex; align-items: center; gap: 10px; }
+.slider-row input[type="range"] {
+  flex: 1; accent-color: var(--accent); cursor: pointer;
+}

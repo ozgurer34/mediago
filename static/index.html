@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>medyago</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+ 
+<!-- Video.js -->
+<!-- Video.js — app.js'den ÖNCE, defer olmadan -->
+<link href="https://cdn.jsdelivr.net/npm/video.js@8.23.7/dist/video-js.min.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/video.js/8.23.4/video.min.js"></script>
+
+
+  <!-- Viewer.js -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/viewerjs/dist/viewer.min.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/viewerjs/dist/viewer.min.js"></script>
+ 
+  <link rel="stylesheet" href="/static/style.css"/>
+  <link rel="stylesheet" href="/static/css/player.css"/>
+  <link rel="stylesheet" href="/static/css/audio-player.css"/>
+<!-- Senin kodun — en sona -->
+<script type="module" src="/static/app.js"></script>  
+</head>
+<body>
+ 
+  <!-- Sizin standart HTML yapınız aynı kalıyor... -->
+  <button id="btnSidebarToggle" class="btn-sidebar-toggle" title="Sidebar aç/kapat">◀</button>
+ 
+  <aside id="sidebar">
+    <div class="logo">
+      <span class="logo-icon">▶</span>
+      <span class="logo-text">medyago</span>
+    </div>
+    <div class="search-wrap">
+      <input id="searchInput" type="text" placeholder="Ara..." autocomplete="off"/>
+      <span class="search-icon">⌕</span>
+    </div>
+    <nav id="sideNav">
+      <div class="nav-loading">Yükleniyor…</div>
+    </nav>
+    <div class="sidebar-bottom">
+      <button id="btnSettings" class="btn-ghost">⚙ Ayarlar</button>
+      <button id="btnRefresh"  class="btn-ghost">↺ Yenile</button>
+    </div>
+  </aside>
+ 
+  <main id="main">
+    <div id="cardSizeBar">
+      <div class="size-presets">
+        <button class="size-preset btn-ghost-sm" data-px="130" title="Liste">▤</button>
+        <button class="size-preset btn-ghost-sm" data-px="180" title="Küçük">⊞</button>
+        <button class="size-preset btn-ghost-sm" data-px="240" title="Normal">▣</button>
+        <button class="size-preset btn-ghost-sm" data-px="320" title="Büyük">◻</button>
+      </div>
+      <input type="range" id="mainCardSizeSlider" min="120" max="400" value="200" step="10"/>
+      <span id="mainCardSizeValue">200px</span>
+    </div>
+    <div id="filterBar"></div>
+    <div id="breadcrumb"></div>
+    <div id="content">
+      <div class="welcome">
+        <div class="welcome-icon">◈</div>
+        <h1>medyago</h1>
+        <p>Soldan bir klasör seçin veya arama yapın.</p>
+        <p class="welcome-hint">İlk kurulumda <strong>Ayarlar</strong>'dan klasör ekleyin.</p>
+      </div>
+    </div>
+  </main>
+ 
+  <!-- Ayarlar -->
+  <div id="settingsOverlay" class="overlay hidden">
+    <div class="panel">
+      <div class="panel-header">
+        <h2>Ayarlar</h2>
+        <button class="btn-close" id="closeSettings">✕</button>
+      </div>
+      <section>
+        <h3>İzlenen Klasörler</h3>
+        <ul id="watchedList"></ul>
+        <div class="input-row">
+          <input id="newWatchedDir" type="text" placeholder="/home/ozgur/Videolar"/>
+          <button id="btnAddWatched" class="btn-accent">Ekle</button>
+        </div>
+      </section>
+      <section>
+        <h3>Muaf Klasörler</h3>
+        <ul id="excludedList"></ul>
+        <div class="input-row">
+          <input id="newExcludedDir" type="text" placeholder="/home/ozgur/Videolar/Gizli"/>
+          <button id="btnAddExcluded" class="btn-accent">Ekle</button>
+        </div>
+      </section>
+      <section>
+        <h3>Kart Boyutu</h3>
+        <div class="size-control-row">
+          <div class="size-presets">
+            <button class="size-preset btn-accent-sm" data-px="130">Liste</button>
+            <button class="size-preset btn-accent-sm" data-px="180">Küçük</button>
+            <button class="size-preset btn-accent-sm" data-px="240">Normal</button>
+            <button class="size-preset btn-accent-sm" data-px="320">Büyük</button>
+          </div>
+          <div class="slider-row">
+            <input type="range" id="cardSizeSlider" min="120" max="400" value="200" step="10"/>
+            <span id="cardSizeValue">200px</span>
+          </div>
+        </div>
+      </section>
+      <section>
+        <h3>GIF &amp; JPG Önizlemeler</h3>
+        <p class="hint">Önizlemeler <code>thumbnails/</code> klasöründe tutulur.</p>
+        <div class="thumb-actions">
+          <button id="btnMissingThumbs"    class="btn-accent">⚡ Eksikleri Tamamla</button>
+          <button id="btnBuildAllThumbs"   class="btn-accent">Tümünü Oluştur</button>
+          <button id="btnRebuildAllThumbs" class="btn-accent">Sil &amp; Yeniden Oluştur</button>
+          <button id="btnCleanOrphans"     class="btn-accent">🧹 Yetimleri Temizle</button>
+          <button id="btnDeleteAllThumbs"  class="btn-danger">Tümünü Sil</button>
+        </div>
+        <div id="thumbProgress" style="display:none;margin-top:12px;">
+          <div id="thumbProgressInfo" class="hint"></div>
+          <div class="progress-bar">
+            <div id="thumbProgressFill" class="progress-fill"></div>
+          </div>
+        </div>
+      </section>
+      <section>
+        <h3>Video Dönüşümü</h3>
+        <p class="hint">Sorunlu formatlar kart üzerindeki buton ile dönüştürülür.</p>
+        <div class="thumb-actions">
+          <button id="btnCleanConverted" class="btn-danger">🗑 Dönüştürülenleri Sil</button>
+        </div>
+      </section>
+      <div class="panel-footer">
+        <button id="btnSaveSettings" class="btn-accent">Kaydet &amp; Yenile</button>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- Player Overlay -->
+  <div id="playerOverlay" class="overlay hidden">
+    <div class="player-backdrop" id="playerBackdrop"></div>
+    <div class="player-box">
+      <!-- Vidstack yapısı tamamen JS tarafından dinamik olarak buraya basılacak -->
+      <div id="playerBody"></div>
+    </div>
+  </div>
+ <!-- Audio Player Bar -->
+<div id="audioBar" class="audio-bar hidden">
+  <div class="audio-bar-inner">
+
+    <!-- Sol: Kapak + Parça bilgisi -->
+    <div class="ab-track-info">
+      <div class="ab-cover" id="abCover">
+        <span class="ab-cover-icon">♪</span>
+      </div>
+      <div class="ab-meta">
+        <div class="ab-title" id="abTitle">—</div>
+        <div class="ab-artist" id="abArtist">—</div>
+      </div>
+    </div>
+
+    <!-- Orta: Kontroller + Progress -->
+    <div class="ab-center">
+      <div class="ab-controls">
+        <button class="ab-btn" id="abShuffle" title="Karıştır"><i class="ab-icon">⇄</i></button>
+        <button class="ab-btn" id="abPrev"    title="Önceki">⏮</button>
+        <button class="ab-btn ab-btn-play" id="abPlay" title="Oynat/Duraklat">▶</button>
+        <button class="ab-btn" id="abNext"    title="Sonraki">⏭</button>
+        <button class="ab-btn" id="abLoop"    title="Tekrar modu">↻</button>
+      </div>
+      <div class="ab-progress-row">
+        <span class="ab-time" id="abCurrent">0:00</span>
+        <div class="ab-progress-track" id="abProgressTrack">
+          <div class="ab-progress-fill" id="abProgressFill"></div>
+          <div class="ab-progress-thumb" id="abProgressThumb"></div>
+        </div>
+        <span class="ab-time" id="abDuration">0:00</span>
+      </div>
+    </div>
+
+    <!-- Sağ: Spektrum + Ses + Playlist toggle -->
+    <div class="ab-right">
+      <canvas class="ab-spectrum" id="abSpectrum" width="120" height="36"></canvas>
+      <div class="ab-vol-wrap">
+        <span class="ab-vol-icon">🔊</span>
+        <input type="range" class="ab-vol" id="abVol" min="0" max="1" step="0.02" value="1"/>
+      </div>
+      <button class="ab-btn ab-btn-playlist" id="abPlaylistToggle" title="Playlist">≡</button>
+      <button class="ab-btn ab-btn-close"    id="abClose"          title="Kapat">✕</button>
+    </div>
+
+  </div>
+
+  <!-- Playlist paneli (smooth slide) -->
+  <div class="ab-playlist" id="abPlaylist"></div>
+</div>
+  <div id="toast"></div>
+<!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/jsmediatags/3.9.5/jsmediatags.min.js"></script> -->
+</body>
+</html>

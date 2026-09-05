@@ -1,0 +1,166 @@
+/* ── Sidebar Layout ──────────────────────────────────────────────────────── */
+aside#sidebar {
+  width: var(--sidebar-w);
+  min-width: var(--sidebar-w);
+  height: 100vh;
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: width 0.25s ease, min-width 0.25s ease;
+}
+
+#sidebar.collapsed {
+  width: 50px;
+  min-width: 50px;
+  overflow: hidden;
+  border-right-color: transparent;
+}
+
+/* ── Sidebar toggle ──────────────────────────────────────────────────────── */
+.btn-sidebar-toggle {
+  position: fixed;
+  top: 50%;
+  left: var(--sidebar-w);
+  transform: translateY(-50%) translateX(-50%);
+  z-index: 50;
+  width: 22px; height: 44px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 0 8px 8px 0;
+  color: var(--text3);
+  font-size: 11px;
+  cursor: pointer;
+  transition: left var(--transition), color var(--transition),
+              background var(--transition);
+  display: flex; align-items: center; justify-content: center;
+  padding: 0;
+}
+.btn-sidebar-toggle:hover { color: var(--accent); background: var(--bg4); }
+
+#sidebar.collapsed ~ .btn-sidebar-toggle,
+body:has(#sidebar.collapsed) .btn-sidebar-toggle {
+  left: 20px;
+}
+
+/* ── Logo ────────────────────────────────────────────────────────────────── */
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 22px 20px 18px;
+  border-bottom: 1px solid var(--border);
+  user-select: none;
+}
+.logo-icon {
+  width: 30px; height: 30px;
+  background: var(--accent);
+  color: var(--bg);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.logo-text {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+
+/* ── Arama ───────────────────────────────────────────────────────────────── */
+.search-wrap {
+  position: relative;
+  padding: 14px 14px 10px;
+}
+.search-wrap input {
+  width: 100%;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 12px 8px 34px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  outline: none;
+  transition: border-color var(--transition);
+}
+.search-wrap input:focus { border-color: var(--accent); }
+.search-icon {
+  position: absolute;
+  left: 26px; top: 50%;
+  transform: translateY(-50%);
+  color: var(--text3);
+  font-size: 16px;
+  pointer-events: none;
+}
+
+/* ── Sidebar Nav ─────────────────────────────────────────────────────────── */
+nav#sideNav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.nav-root { list-style: none; }
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 16px;
+  cursor: pointer;
+  border-radius: 0;
+  transition: background var(--transition);
+  font-size: 13.5px;
+  color: var(--text2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  user-select: none;
+}
+.nav-item:hover { background: var(--bg3); color: var(--text); }
+.nav-item.active { background: var(--bg4); color: var(--accent); }
+
+.nav-item .nav-arrow {
+  font-size: 10px;
+  color: var(--text3);
+  transition: transform var(--transition);
+  flex-shrink: 0;
+}
+.nav-item.open .nav-arrow { transform: rotate(90deg); }
+.nav-item .nav-icon { font-size: 14px; flex-shrink: 0; }
+
+.nav-children {
+  list-style: none;
+  display: none;
+}
+.nav-children.open { display: block; }
+.nav-children .nav-item { padding-left: 32px; font-size: 13px; }
+.nav-children .nav-children .nav-item { padding-left: 48px; }
+
+/* ── Dosya yöneticisi aç butonu (sidebar) ────────────────────────────────── */
+.btn-open-folder {
+  background: transparent;
+  border: none;
+  color: var(--text3);
+  font-size: 13px;
+  padding: 0 4px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--transition), color var(--transition);
+  flex-shrink: 0;
+  line-height: 1;
+}
+.nav-item:hover .btn-open-folder { opacity: 1; }
+.btn-open-folder:hover { color: var(--accent); }
+
+/* ── Sidebar Bottom ──────────────────────────────────────────────────────── */
+.sidebar-bottom {
+  border-top: 1px solid var(--border);
+  padding: 10px;
+  display: flex;
+  gap: 6px;
+}

@@ -1,0 +1,5 @@
+venv/
+cache.json
+medyago.db
+__pycache__/
+*.pyc

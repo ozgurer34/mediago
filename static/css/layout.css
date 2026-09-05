@@ -1,0 +1,112 @@
+/* ── Layout ──────────────────────────────────────────────────────────────── */
+body { display: flex; }
+ 
+main#main {
+  flex: 1;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#sidebar.collapsed + #main { margin-left: 0; }
+
+/* ── Breadcrumb ──────────────────────────────────────────────────────────── */
+#breadcrumb {
+  padding: 14px 28px 0;
+  font-size: 12px;
+  font-family: var(--font-mono);
+  color: var(--text3);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-height: 36px;
+}
+.bc-item {
+  cursor: pointer;
+  color: var(--text3);
+  transition: color var(--transition);
+}
+.bc-item:hover { color: var(--accent); }
+.bc-sep { color: var(--text3); }
+.bc-current { color: var(--text2); cursor: default; }
+
+/* ── İçerik Alanı ────────────────────────────────────────────────────────── */
+#content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px 28px 28px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+/* ── Karşılama ───────────────────────────────────────────────────────────── */
+.welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  text-align: center;
+  gap: 14px;
+  padding-top: 80px;
+}
+.welcome-icon {
+  font-size: 56px;
+  color: var(--accent);
+  opacity: 0.6;
+  animation: pulse 3s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%,100% { opacity: 0.4; transform: scale(1); }
+  50%      { opacity: 0.8; transform: scale(1.08); }
+}
+.welcome h1 { font-size: 32px; font-weight: 800; letter-spacing: 0.06em; }
+.welcome p  { color: var(--text2); font-size: 14px; }
+.welcome-hint { font-size: 13px; color: var(--text3); }
+
+/* ── Bölüm Başlığı ───────────────────────────────────────────────────────── */
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  margin-top: 8px;
+}
+.section-title {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text3);
+}
+.section-count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text3);
+  background: var(--bg3);
+  border-radius: 20px;
+  padding: 2px 8px;
+}
+
+/* ── Kart boyutu kontrol barı ────────────────────────────────────────────── */
+#cardSizeBar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 28px 0;
+  justify-content: flex-end;
+}
+#cardSizeBar input[type="range"] {
+  width: 120px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+#cardSizeBar #cardSizeValue {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text3);
+  min-width: 36px;
+}
+.size-presets { display: flex; gap: 4px; }
