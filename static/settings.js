@@ -4,6 +4,7 @@
 import { api, esc, toast }  from './utils.js';
 import { loadTree }         from './tree.js';
 import { setCardSize }      from './content.js';
+import { confirmDialog }    from './dialog.js';
  
 let cfg = { watched_dirs: [], excluded_dirs: [], card_size: 200 };
 let progressTimer = null;
@@ -156,7 +157,11 @@ async function buildAllThumbs() {
 }
  
 async function rebuildAllThumbs() {
-  if (!confirm('Tüm önizlemeler silinip yeniden oluşturulsun mu?')) return;
+  if (!await confirmDialog({
+    title: 'Önizlemeler yeniden oluşturulsun mu?',
+    description: 'Tüm önizlemeler silinip baştan oluşturulacak. Video sayısına göre bu işlem uzun sürebilir.',
+    confirmText: 'Yeniden oluştur',
+  })) return;
   const res = await api('/api/thumb/delete-and-rebuild', {
     method:  'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -168,7 +173,11 @@ async function rebuildAllThumbs() {
 }
  
 async function cleanOrphanThumbs() {
-  if (!confirm('Silinmiş veya taşınmış videolara ait thumbnail dosyaları temizlensin mi?')) return;
+  if (!await confirmDialog({
+    title: 'Yetim önizlemeler temizlensin mi?',
+    description: 'Silinmiş veya taşınmış videolara ait önizleme dosyaları kaldırılacak.',
+    confirmText: 'Temizle',
+  })) return;
   const res = await api('/api/thumb/clean-orphans', {
     method:  'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -183,7 +192,12 @@ async function cleanOrphanThumbs() {
 }
  
 async function deleteAllThumbs() {
-  if (!confirm('Tüm önizleme dosyaları silinsin mi?')) return;
+  if (!await confirmDialog({
+    title: 'Tüm önizlemeler silinsin mi?',
+    description: 'İzlenen klasörlerdeki .thumbnails içindeki dosyalar silinecek. Videolarının kendisine dokunulmaz; önizlemeleri sonra yeniden oluşturabilirsin.',
+    confirmText: 'Tümünü sil',
+    destructive: true,
+  })) return;
   const res = await api('/api/thumb/delete', {
     method:  'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -193,7 +207,12 @@ async function deleteAllThumbs() {
 }
  
 async function cleanConverted() {
-  if (!confirm('Tüm "_converted.mp4" dosyaları silinsin mi? Orijinaller korunur.')) return;
+  if (!await confirmDialog({
+    title: 'Dönüştürülen dosyalar silinsin mi?',
+    description: 'Tüm "_converted.mp4" dosyaları silinecek. Orijinal videolar korunur.',
+    confirmText: 'Sil',
+    destructive: true,
+  })) return;
   const res = await api('/api/convert/clean', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
   });

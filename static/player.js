@@ -2,6 +2,7 @@
  
 import { state } from './state.js';
 import { esc, thumbToUrl, fmt_size, api, toast } from './utils.js';
+import { promptDialog } from './dialog.js';
  
 const SAVE_MS          = 5000;
 const RESUME_MIN       = 10;
@@ -62,7 +63,7 @@ export function playerKeyHandler(e) {
     case ' ':
     case 'k':       e.preventDefault(); _player?.paused() ? _player.play() : _player.pause(); break;
     case 'm':       if (_player) _player.muted(!_player.muted()); break;
-    case 'w':       _askForMarker(f?.path); break;
+    case 'w':       e.preventDefault(); _askForMarker(f?.path); break;   // preventDefault: 'w' harfi diyalog kutusuna yazılmasın
     case 'q':       _jumpMarker(-1); break;
     case 'e':       _jumpMarker(+1); break;
     case 'd':       _prevVideo(); break;
@@ -439,7 +440,13 @@ async function _askForMarker(filePath) {
   if (!_player || !filePath) return;
   const pos = _player.currentTime() || 0;
   _player.pause();
-  const label = prompt(`Süre: ${_fmt(pos)}\nBu noktaya isim verin:`);
+  const label = await promptDialog({
+    title: 'İşaret ekle',
+    description: `Süre: ${_fmt(pos)}`,
+    label: 'Bu noktaya isim verin',
+    placeholder: 'ör. Sahne başlangıcı',
+    confirmText: 'Ekle',
+  });
   if (!label) { _player.play(); return; }
   try {
     const res = await api('/api/markers', {
