@@ -213,9 +213,9 @@
 .card-fav-btn:hover  { color: var(--accent); border-color: var(--accent); background: rgba(0,0,0,0.75); }
 .card-fav-btn.active {
   opacity: 1;           /* Favoriyse her zaman görünür */
-  color: var(--accent);
-  border-color: var(--accent);
-  background: rgba(232,197,71,0.15);
+  color: #facc15;       /* favori yıldızı sarı kaldı (anlam taşıyor) */
+  border-color: rgba(250, 204, 21, 0.6);
+  background: rgba(250, 204, 21, 0.14);
 }
  
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -319,7 +319,7 @@
 }
 .tag-popup-row:last-child { border-bottom: none; }
 .tag-popup-row:hover    { background: var(--bg4); }
-.tag-popup-row.selected { background: rgba(232,197,71,0.08); }
+.tag-popup-row.selected { background: var(--accent-soft); }
  
 .tag-dot {
   width: 10px; height: 10px;
@@ -401,7 +401,7 @@
 }
 .filter-btn:hover { border-color: var(--accent); color: var(--accent); }
 .filter-btn.active {
-  background: rgba(232,197,71,0.12);
+  background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent);
 }
@@ -445,7 +445,7 @@
   align-items: center;
   gap: 5px;
   background: rgba(0,0,0,0.72);
-  border: 1px solid rgba(232,197,71,0.4);
+  border: 1px solid var(--accent-ring);
   border-radius: 7px;
   color: var(--accent);
   font-size: 10px;
@@ -460,7 +460,7 @@
 }
 .media-card:hover .btn-convert { opacity: 1; }
 .btn-convert:hover {
-  background: rgba(232,197,71,0.15);
+  background: var(--accent-soft);
   border-color: var(--accent);
 }
 .btn-convert:disabled {

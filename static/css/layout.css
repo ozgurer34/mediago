@@ -14,8 +14,8 @@ main#main {
 /* ── Breadcrumb ──────────────────────────────────────────────────────────── */
 #breadcrumb {
   padding: 14px 28px 0;
-  font-size: 12px;
-  font-family: var(--font-mono);
+  font-size: 13px;
+  font-family: var(--font-main);
   color: var(--text3);
   display: flex;
   align-items: center;
@@ -28,9 +28,9 @@ main#main {
   color: var(--text3);
   transition: color var(--transition);
 }
-.bc-item:hover { color: var(--accent); }
+.bc-item:hover { color: var(--text); }
 .bc-sep { color: var(--text3); }
-.bc-current { color: var(--text2); cursor: default; }
+.bc-current { color: var(--text); font-weight: 500; cursor: default; }
 
 /* ── İçerik Alanı ────────────────────────────────────────────────────────── */
 #content {
@@ -53,8 +53,8 @@ main#main {
   padding-top: 80px;
 }
 .welcome-icon {
-  font-size: 56px;
-  color: var(--accent);
+  font-size: 48px;
+  color: var(--text2);
   opacity: 0.6;
   animation: pulse 3s ease-in-out infinite;
 }
@@ -62,7 +62,7 @@ main#main {
   0%,100% { opacity: 0.4; transform: scale(1); }
   50%      { opacity: 0.8; transform: scale(1.08); }
 }
-.welcome h1 { font-size: 32px; font-weight: 800; letter-spacing: 0.06em; }
+.welcome h1 { font-size: 30px; font-weight: 600; letter-spacing: -0.025em; }
 .welcome p  { color: var(--text2); font-size: 14px; }
 .welcome-hint { font-size: 13px; color: var(--text3); }
 
@@ -75,19 +75,20 @@ main#main {
   margin-top: 8px;
 }
 .section-title {
-  font-size: 13px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--text3);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
 }
 .section-count {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text3);
-  background: var(--bg3);
-  border-radius: 20px;
-  padding: 2px 8px;
+  font-family: var(--font-main);
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text2);
+  background: var(--bg4);
+  border-radius: 999px;
+  padding: 1px 8px;
 }
 
 /* ── Kart boyutu kontrol barı ────────────────────────────────────────────── */
@@ -100,13 +101,14 @@ main#main {
 }
 #cardSizeBar input[type="range"] {
   width: 120px;
-  accent-color: var(--accent);
+  accent-color: var(--primary);
   cursor: pointer;
 }
 #cardSizeBar #cardSizeValue {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text3);
-  min-width: 36px;
+  font-family: var(--font-main);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  color: var(--text2);
+  min-width: 40px;
 }
 .size-presets { display: flex; gap: 4px; }

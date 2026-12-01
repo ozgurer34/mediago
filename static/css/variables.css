@@ -1,38 +1,70 @@
-/* ── Reset & Kök Değişkenler ─────────────────────────────────────────────── */
+/* ── Reset & Kök Değişkenler — shadcn/ui "zinc" (dark) teması ───────────── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
- 
+
 :root {
-  --bg:        #0d0d0f;
-  --bg2:       #131316;
-  --bg3:       #1a1a1f;
-  --bg4:       #222228;
-  --border:    #2a2a32;
-  --accent:    #e8c547;
-  --accent2:   #c9a82e;
-  --text:      #e8e8f0;
-  --text2:     #9090a8;
-  --text3:     #5a5a72;
-  --danger:    #e05555;
+  color-scheme: dark;
+
+  /* shadcn semantik değişkenleri (yeni kod bunları kullansın) */
+  --background:          #09090b;   /* zinc-950 */
+  --foreground:          #fafafa;   /* zinc-50  */
+  --card:                #18181b;   /* zinc-900 */
+  --muted:               #27272a;   /* zinc-800 */
+  --muted-foreground:    #a1a1aa;   /* zinc-400 */
+  --primary:             #fafafa;
+  --primary-foreground:  #18181b;
+  --destructive:         #ef4444;
+  --ring:                #71717a;   /* zinc-500 */
+  --ring-soft:           rgba(161, 161, 170, 0.28);
+
+  /* Eski değişken adları — mevcut CSS bozulmasın diye korunuyor */
+  --bg:        #09090b;   /* sayfa           */
+  --bg2:       #0f0f12;   /* sidebar, panel  */
+  --bg3:       #18181b;   /* kart, input     */
+  --bg4:       #27272a;   /* hover, ikincil  */
+  --border:    #27272a;
+  --accent:    #fafafa;   /* artık altın değil: shadcn "primary" */
+  --accent2:   #d4d4d8;   /* primary hover (zinc-300) */
+  --accent-soft: rgba(250, 250, 250, 0.08);
+  --accent-ring: rgba(250, 250, 250, 0.28);
+  --text:      #fafafa;
+  --text2:     #a1a1aa;
+  --text3:     #71717a;
+  --danger:    #ef4444;
+
+  /* Medya türü rozetleri (anlam taşıdığı için renkli kaldı) */
   --video:     #5b8dee;
   --image:     #55c98a;
   --audio:     #c47be8;
+
   --radius:    10px;
   --sidebar-w: 260px;
-  --font-main: 'Syne', sans-serif;
-  --font-mono: 'DM Mono', monospace;
-  --transition: 0.18s ease;
+  --font-main: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, 'JetBrains Mono', 'DejaVu Sans Mono', monospace;
+  --transition: 0.15s ease;
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.35);
 }
- 
+
 html, body {
   height: 100%;
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-main);
-  font-size: 15px;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
   overflow: hidden;
 }
 
+/* ── Odak halkası (klavye ile gezinirken) ────────────────────────────────── */
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
 /* ── Scrollbar ───────────────────────────────────────────────────────────── */
-::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+
+::selection { background: rgba(250, 250, 250, 0.2); }

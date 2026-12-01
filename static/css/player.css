@@ -125,7 +125,7 @@
   border-radius: 5px;
   color: #fff;
   font-size: 12px;
-  font-family: 'DM Mono', monospace;
+  font-family: var(--font-mono);
   padding: 3px 8px;
 }
  
@@ -160,7 +160,7 @@
 .video-js .vjs-current-time {
   border-left: none; border-right: none;
   padding: 0 6px 0 8px;
-  font-size: 12px; font-family: 'DM Mono', monospace; color: #ddd;
+  font-size: 12px; font-family: var(--font-mono); color: #ddd;
 }
 .video-js .vjs-time-divider {
   border-left: none; border-right: none;
@@ -171,7 +171,7 @@
 /*  border-right: 1px solid rgba(255,255,255,0.11);*/
   border-radius: 0 10px 10px 0;
   padding: 0 14px 0 6px;
-  font-size: 12px; font-family: 'DM Mono', monospace; color: #888;
+  font-size: 12px; font-family: var(--font-mono); color: #888;
 }
  
 /* Play/pause/ses ikonlar */
@@ -265,7 +265,7 @@
 .vjs-speed-btn { width: 44px !important; }
 .vjs-speed-btn .vjs-speed-label {
   font-size: 13px; font-weight: 700;
-  font-family: 'DM Mono', monospace;
+  font-family: var(--font-mono);
   color: rgba(255,255,255,0.8);
   white-space: nowrap;
 }
@@ -306,7 +306,7 @@
 .vjs-thumb-preview img { display: block; border-radius: 4px 4px 0 0; }
 .vjs-thumb-time {
   width: 100%; text-align: center;
-  font-size: 11px; font-family: 'DM Mono', monospace;
+  font-size: 11px; font-family: var(--font-mono);
   color: #ccc; padding: 3px 0 4px;
   background: rgba(8,8,18,0.88);
   border-top: 1px solid rgba(255,255,255,0.07);
@@ -395,7 +395,7 @@
   display: flex; flex-direction: column; justify-content: center; gap: 4px;
 }
 .plist-name { font-size: 12px; color: #ccc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.plist-meta { font-size: 11px; color: #555; font-family: 'DM Mono', monospace; }
+.plist-meta { font-size: 11px; color: #555; font-family: var(--font-mono); }
 .plist-item.active .plist-name { color: #fff; font-weight: 600; }
 .plist-item.active .plist-meta { color: #3b82f6; }
  
@@ -408,7 +408,7 @@
 }
 .marker-panel-row:hover { background: rgba(255,255,255,0.07); }
 .marker-num  { font-size: 11px; font-weight: 700; color: #444; width: 16px; text-align: center; flex-shrink: 0; }
-.marker-ts   { font-family: 'DM Mono', monospace; font-size: 12px; color: #3b82f6; flex-shrink: 0; }
+.marker-ts   { font-family: var(--font-mono); font-size: 12px; color: #3b82f6; flex-shrink: 0; }
 .marker-lbl  { flex: 1; font-size: 12px; color: #bbb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .marker-del-btn {
   background: none; border: none; color: #444; font-size: 12px;
@@ -429,7 +429,7 @@
   animation: slideUp 0.3s ease forwards; pointer-events: auto;
 }
 .resume-text        { font-size: 13px; color: #999; }
-.resume-text strong { color: #fff; font-family: 'DM Mono', monospace; }
+.resume-text strong { color: #fff; font-family: var(--font-mono); }
 .resume-go {
   background: #3b82f6; border: none; color: #fff;
   padding: 5px 12px; border-radius: 6px; font-size: 12px;
@@ -474,7 +474,7 @@
 }
 .ctx-row:hover { background: rgba(255,255,255,0.06); color: #fff; }
 .ctx-row span:first-child {
-  font-family: 'DM Mono', monospace; font-size: 11px;
+  font-family: var(--font-mono); font-size: 11px;
   color: #3b82f6;
   background: rgba(59,130,246,0.1);
   border: 1px solid rgba(59,130,246,0.2);

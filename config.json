@@ -1,7 +1,7 @@
 {
   "watched_dirs": [
-    "/media/veracrypt1/",
-    "/media/ozgur/SAMSUNG/Michael Jackson/"
+    "/media/ozgur/SAMSUNG/Michael Jackson/",
+    "/run/media/veracrypt1/"
   ],
   "excluded_dirs": [],
   "port": 8090,

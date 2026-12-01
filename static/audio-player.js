@@ -239,12 +239,12 @@ function _startSpectrum() {
  
         // Sarı-turuncu gradient: yüksek = parlak
         const alpha = 0.5 + val * 0.5;
-        ctx.fillStyle = `rgba(232, 197, 71, ${alpha})`;
+        ctx.fillStyle = `rgba(250, 250, 250, ${alpha})`;
         ctx.fillRect(x, H - h, barW, h);
  
         // Üst parlama
         if (h > 4) {
-          ctx.fillStyle = `rgba(255, 230, 120, ${alpha * 0.6})`;
+          ctx.fillStyle = `rgba(212, 212, 216, ${alpha * 0.6})`;
           ctx.fillRect(x, H - h, barW, 2);
         }
       }
@@ -252,7 +252,7 @@ function _startSpectrum() {
       // Çalmıyorken: küçük titreyen çizgiler
       for (let i = 0; i < barCount; i++) {
         const h = 2 + Math.random() * 1.5;
-        ctx.fillStyle = 'rgba(232, 197, 71, 0.18)';
+        ctx.fillStyle = 'rgba(250, 250, 250, 0.14)';
         ctx.fillRect(i * (barW + 1), H - h, barW, h);
       }
     }
