@@ -21,8 +21,9 @@ STATIC_DIR.mkdir(exist_ok=True)
  
 THUMB_DIRNAME = ".thumbnails"   # Her kök dizinde gizli klasör adı
 SPRITE_FRAMES = 30              # Sprite sheet kare sayısı
-SPRITE_W      = 160             # Her karenin genişliği (px)
-SPRITE_H      = 90              # Her karenin yüksekliği (px)
+SPRITE_W      = 320             # Her karenin genişliği (px)  [eskiden 160; kart üstü hover önizleme için büyütüldü]
+SPRITE_H      = 180             # Her karenin yüksekliği (px)
+JPG_W         = 320             # Kart önizleme JPG'sinin genişliği (px) — sprite boyutundan bağımsız
  
 # Dönüşüm ayarları
 CONVERT_DIRNAME  = "_converted"   # Dönüştürülen dosyalar klasörü (orijinalin yanında)
@@ -248,6 +249,36 @@ def _guess_lang(stem, video_stem):
     }
     return lang_map.get(suffix, suffix.upper() if suffix else "Varsayılan")
  
+def file_info(entry, ftype=None):
+    """Tek dosya için ağaç düğümü. scan_directory ve 'son' API'leri ortak kullanır."""
+    ftype = ftype or file_type(entry)
+    st = entry.stat()
+    finfo = {
+        "name":  entry.name, "path": str(entry),
+        "type":  ftype,      "size": st.st_size,
+        "mtime": st.st_mtime, "ext": entry.suffix.lower(),
+    }
+    if ftype == "video":
+        jpg    = jpg_path_for(entry)
+        sprite = sprite_path_for(entry)
+        vtt    = vtt_path_for(entry)
+        # Thumbnail yolları mutlak — BASE_DIR dışında olabilir
+        finfo["thumb_jpg"]    = str(jpg)    if jpg.exists()    else None
+        finfo["thumb_sprite"] = str(sprite) if sprite.exists() else None
+        finfo["thumb_vtt"]    = str(vtt)    if vtt.exists()    else None
+        finfo["subtitles"]    = find_subtitles(entry)
+    return finfo
+
+def _is_visible_path(p):
+    """Dosya izlenen klasörlerden birinin içinde mi ve hariç tutulanlarda değil mi?"""
+    cfg = load_config()
+    s = str(p)
+    def inside(root):
+        root = str(root).rstrip(os.sep)
+        return s == root or s.startswith(root + os.sep)
+    if not any(inside(d) for d in cfg.get("watched_dirs", [])): return False
+    return not any(inside(e) for e in cfg.get("excluded_dirs", []))
+
 def scan_directory(root, excluded_paths, rel_root=None):
     if rel_root is None: rel_root = root
     node = {
@@ -268,20 +299,7 @@ def scan_directory(root, excluded_paths, rel_root=None):
         elif entry.is_file():
             ftype = file_type(entry)
             if ftype == "other": continue
-            finfo = {
-                "name":  entry.name, "path": str(entry),
-                "type":  ftype,      "size": entry.stat().st_size,
-                "mtime": entry.stat().st_mtime, "ext": entry.suffix.lower(),
-            }
-            if ftype == "video":
-                jpg    = jpg_path_for(entry)
-                sprite = sprite_path_for(entry)
-                vtt    = vtt_path_for(entry)
-                # Thumbnail yolları mutlak — BASE_DIR dışında olabilir
-                finfo["thumb_jpg"]    = str(jpg)    if jpg.exists()    else None
-                finfo["thumb_sprite"] = str(sprite) if sprite.exists() else None
-                finfo["thumb_vtt"]    = str(vtt)    if vtt.exists()    else None
-                finfo["subtitles"]    = find_subtitles(entry)
+            finfo = file_info(entry, ftype)
             node["files"].append(finfo)
     return node
  
@@ -396,7 +414,7 @@ def generate_thumbs(video: Path, force: bool = False) -> bool:
                 "ffmpeg", "-y", "-ss", str(start),
                 "-i", str(video),
                 "-frames:v", "1",
-                "-vf", f"scale={SPRITE_W * 2}:-1",
+                "-vf", f"scale={JPG_W}:-1",
                 str(jpg_out)
             ], capture_output=True, timeout=30)
  
@@ -1325,6 +1343,61 @@ def api_watch_get():
     return jsonify({"ok": True, "position": 0, "duration": 0})
  
  
+@app.route("/api/watch/recent", methods=["GET"])
+def api_watch_recent():
+    """
+    Son izlenenler (en yeni başta). Ağaçtaki dosya düğümüyle aynı alanlar +
+    position, duration, progress (0-1), updated_at, folder.
+    Query: ?limit=24 (en çok 100)
+    """
+    try:    limit = max(1, min(int(request.args.get("limit", 24)), 100))
+    except ValueError: limit = 24
+    with get_db() as db:
+        rows = db.execute(
+            "SELECT file_path, position, duration, updated_at FROM watch_history "
+            "WHERE updated_at > 0 ORDER BY updated_at DESC LIMIT ?", (limit * 4,)
+        ).fetchall()
+    items = []
+    for r in rows:
+        p = Path(r["file_path"])
+        try:
+            if not p.is_file() or not _is_visible_path(p): continue   # silinmiş/taşınmış/hariç
+            ftype = file_type(p)
+            if ftype == "other": continue
+            info = file_info(p, ftype)
+        except OSError:
+            continue
+        dur, pos = r["duration"] or 0, r["position"] or 0
+        info.update(position=pos, duration=dur,
+                    progress=round(min(1.0, pos / dur), 4) if dur > 0 else 0,
+                    updated_at=r["updated_at"], folder=p.parent.name)
+        items.append(info)
+        if len(items) >= limit: break
+    return jsonify({"ok": True, "items": items})
+ 
+ 
+@app.route("/api/recent/added", methods=["GET"])
+def api_recent_added():
+    """
+    Son eklenenler: dosya değişiklik tarihine göre en yeniler (önbellekli ağaçtan).
+    Query: ?limit=24&type=video|image|audio|all
+    """
+    try:    limit = max(1, min(int(request.args.get("limit", 24)), 100))
+    except ValueError: limit = 24
+    kind = request.args.get("type", "video")
+    if kind not in ("video", "image", "audio", "all"): kind = "video"
+    found, stack = [], list(get_tree_cached())
+    while stack:
+        node = stack.pop()
+        stack.extend(node.get("children", []))
+        for f in node.get("files", []):
+            if kind == "all" or f.get("type") == kind:
+                found.append((f.get("mtime", 0), f, node["name"]))
+    found.sort(key=lambda t: t[0], reverse=True)
+    return jsonify({"ok": True, "total": len(found),
+                    "items": [{**f, "folder": fn} for _, f, fn in found[:limit]]})
+ 
+
 # ════════════════════════════════════════════════════════════════════════
 # API ROTALARI — Marker'lar
 # ════════════════════════════════════════════════════════════════════════
