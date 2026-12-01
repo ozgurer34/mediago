@@ -41,13 +41,8 @@ export function count_files(node) {
   return n;
 }
  
-export function toast(msg, dur = 2500) {
-  const el = document.getElementById('toast');
-  if (!el) return;
-  el.textContent = msg;
-  el.classList.add('show');
-  setTimeout(() => el.classList.remove('show'), dur);
-}
+// Sonner tarzı toast artık toast.js içinde; eski import'lar çalışmaya devam eder.
+export { toast } from './toast.js';
  
 export async function api(url, opts = {}) {
   const r = await fetch(url, opts);

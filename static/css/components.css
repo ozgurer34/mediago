@@ -158,23 +158,52 @@
 /* ── Slider (kart boyutu, vb.) ───────────────────────────────────────────── */
 input[type="range"] { accent-color: var(--primary); }
 
-/* ── Toast (Sonner görünümü) ─────────────────────────────────────────────── */
-#toast {
+/* ── Toast (Sonner görünümü) — toast.js ─────────────────────────────────── */
+.toaster {
   position: fixed;
-  bottom: 24px; left: 50%;
-  transform: translateX(-50%) translateY(16px);
+  right: 24px;
+  bottom: 24px;
+  z-index: 10000;                 /* oynatıcı katmanı (9999) üstünde */
+  width: 356px;
+  max-width: calc(100vw - 32px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  list-style: none;
+  pointer-events: none;
+  transition: bottom 0.3s ease;
+}
+/* Ses çubuğu açıkken (72px) toast'lar onun üstüne çıksın */
+body:has(#audioBar:not(.hidden)) .toaster { bottom: 98px; }
+
+.toast-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 12px 16px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  color: var(--text);
   font-size: 13px;
   font-weight: 500;
-  color: var(--text);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
-  z-index: 200;
-  transition: transform 0.25s ease, opacity 0.25s ease;
+  line-height: 1.35;
+  pointer-events: auto;
+  cursor: pointer;
   opacity: 0;
-  pointer-events: none;
-  white-space: nowrap;
+  transform: translateY(14px) scale(0.97);
+  transition: transform 0.28s cubic-bezier(0.21, 1.02, 0.73, 1), opacity 0.28s ease;
 }
-#toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+.toast-item.in  { opacity: 1; transform: none; }
+.toast-item.out { opacity: 0; transform: translateX(24px); transition-duration: 0.2s; }
+
+.toast-icon { display: inline-flex; flex-shrink: 0; width: 16px; height: 16px; }
+.toast-icon svg { width: 16px; height: 16px; }
+.toast-success .toast-icon { color: #22c55e; }
+.toast-error   .toast-icon { color: var(--danger); }
+.toast-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+@media (prefers-reduced-motion: reduce) {
+  .toast-item, .toast-item.out { transition: opacity 0.1s linear; transform: none; }
+}
