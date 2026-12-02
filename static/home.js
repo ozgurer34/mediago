@@ -8,7 +8,7 @@ import { state }                    from './state.js';
 import { api, thumbToUrl, esc }     from './utils.js';
 import { icon }                     from './icons.js';
 import { showHome }                 from './views.js';
-import { buildStackFor }            from './tree.js';
+import { buildStackFor, topFolders }   from './tree.js';
 import { showFolder, showAllVideos } from './content.js';
 import { openPlayer }               from './player.js';
 import { destroyViewer }           from './gallery.js';
@@ -290,15 +290,7 @@ function missingNote() {
 
 // ── Klasörler rafı için kartlar ───────────────────────────────────────────
 function folderCards() {
-  const tree = state.tree;
-  let nodes;
-  if (tree.length === 1) {
-    nodes = [...(tree[0].children || [])];
-    if ((tree[0].files || []).some(f => f.type === 'video')) nodes.unshift(tree[0]);
-  } else {
-    nodes = tree;
-  }
-  return [allVideosCard(), ...nodes.map(n => folderCard(n))];
+  return [allVideosCard(), ...topFolders(state.tree).map(n => folderCard(n))];
 }
 
 // ── Ana çizim ─────────────────────────────────────────────────────────────

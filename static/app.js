@@ -3,30 +3,27 @@
 import { loadTree }                         from './tree.js';
 import { initPlayerNav, closePlayer,
          playerKeyHandler }                 from './player.js';
-import { initSearch }                       from './search.js';
 import { initSettings }                     from './settings.js';
-import { setCardSize, showFilters }         from './content.js';
+import { setCardSize }                      from './content.js';
 import { api }                              from './utils.js';
 import { initAudioPlayer, audioKeyHandler } from './audio-player.js';
 import { icon }                             from './icons.js';
 import { initHome, goHome }                 from './home.js';
+import { initDock }                         from './dock.js';
+import { initPalette }                      from './palette.js';
 
-// ── Üst şerit: ikonlar ve düğmeler ────────────────────────────────────────
+// ── Üst şerit: logo + yenile ──────────────────────────────────────────────
 document.querySelector('.logo-mark').innerHTML   = icon('play', { size: 12, fill: true });
-document.querySelector('.search-icon').innerHTML = icon('search', { size: 15 });
-document.getElementById('btnFilters').innerHTML  = icon('tag', { size: 17 });
 document.getElementById('btnRefresh').innerHTML  = icon('refresh-cw', { size: 17 });
-document.getElementById('btnSettings').innerHTML = icon('settings', { size: 17 });
-
 document.getElementById('btnLogo').addEventListener('click', goHome);
-document.getElementById('btnFilters').addEventListener('click', showFilters);
 document.getElementById('btnRefresh').addEventListener('click', () => loadTree(true));
 
 // ── Modülleri başlat ──────────────────────────────────────────────────────
 initHome();
+initDock();          // initSettings'ten ÖNCE: Ayarlar düğmesi (#btnSettings) dock'ta
+initPalette();
 initPlayerNav();
 initAudioPlayer();
-initSearch();
 initSettings();
 
 // ── Başlangıç kart boyutu ─────────────────────────────────────────────────

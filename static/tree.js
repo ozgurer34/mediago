@@ -27,3 +27,15 @@ export function buildStackFor(target, nodes, stack = []) {
   }
   return null;
 }
+
+/** "Klasörler" rafı / sayfası için üst düzey klasörler.
+ *  Tek kök varsa kökün alt klasörleri (kökün kendi videoları varsa kök de başa eklenir);
+ *  birden çok kök varsa kökler. */
+export function topFolders(tree) {
+  if (tree.length === 1) {
+    const nodes = [...(tree[0].children || [])];
+    if ((tree[0].files || []).some(f => f.type === 'video')) nodes.unshift(tree[0]);
+    return nodes;
+  }
+  return tree;
+}

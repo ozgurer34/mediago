@@ -2,15 +2,14 @@
 
 .ic { flex-shrink: 0; vertical-align: middle; }
 
-/* ── Üst şerit (P3'te yerini dock alacak; arama Ctrl+K paletine taşınacak) ── */
+/* ── Üst şerit (logo + yenile) ───────────────────────────────────────────── */
 #topbar {
-  height: 56px;
+  height: 52px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 16px;
+  justify-content: space-between;
   padding: 0 28px;
-  border-bottom: 1px solid var(--border);
   background: var(--bg);
 }
 .logo-btn {
@@ -24,26 +23,11 @@
   background: var(--foreground); color: var(--bg);
   display: grid; place-items: center;
 }
-.search-wrap { position: relative; flex: 0 1 340px; margin-left: 8px; }
-.search-wrap input {
-  width: 100%; height: 34px;
-  background: var(--bg3); border: 1px solid var(--border); border-radius: 8px;
-  padding: 0 12px 0 34px;
-  color: var(--text); font: 13px var(--font-main);
-  outline: none; transition: border-color var(--transition);
-}
-.search-wrap input:focus { border-color: var(--ring); }
-.search-wrap input::placeholder { color: var(--text3); }
-.search-icon {
-  position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
-  color: var(--text3); pointer-events: none; display: flex;
-}
-.top-actions { margin-left: auto; display: flex; gap: 6px; }
 .icon-btn {
   width: 34px; height: 34px; display: grid; place-items: center;
   background: transparent; border: 1px solid transparent; border-radius: 8px;
   color: var(--text2); cursor: pointer;
-  transition: background var(--transition), color var(--transition), border-color var(--transition);
+  transition: background var(--transition), color var(--transition);
 }
 .icon-btn:hover { background: var(--bg4); color: var(--text); }
 

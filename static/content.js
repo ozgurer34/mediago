@@ -3,7 +3,7 @@
 import { state }                                    from './state.js';
 import { showHome, showView }                       from './views.js';
 import { icon }                                     from './icons.js';
-import { buildStackFor }                            from './tree.js';
+import { buildStackFor, topFolders }                   from './tree.js';
 import { esc, fmt_size, fmt_date, ext_label,
          thumbToUrl, hashId, count_files, api, toast } from './utils.js';
 import { renderImageSection, destroyViewer }        from './gallery.js';
@@ -42,27 +42,29 @@ initTagSystem().then(() => {
 export function showFolder(node, stack = null) {
   state.currentNode = node;
   state.navStack    = stack ?? buildStackFor(node, state.tree) ?? [];
-  showView();
+  showView('folder');
   renderBreadcrumb();
   renderContent(node);
 }
  
 // ── Global filtre sonuçlarını göster ─────────────────────────────────────
-async function _showGlobalFilterResults(files) {
-  showView();
+async function _showGlobalFilterResults(files, opts = {}) {
+  const { title = 'Filtre sonuçları', page = 'tags',
+          empty = 'Filtre koşuluna uyan dosya bulunamadı.' } = opts;
+  showView(page);
   destroyViewer();
   const content = document.getElementById('content');
   content.innerHTML = '';
  
   // Breadcrumb
   const bc = document.getElementById('breadcrumb');
-  bc.innerHTML = '<span class="bc-current">🔍 Filtre sonuçları</span>';
+  bc.innerHTML = `<span class="bc-current">${esc(title)}</span>`;
  
   if (!files.length) {
     content.innerHTML = `
       <div class="welcome">
-        <div class="welcome-icon">○</div>
-        <p style="color:var(--text2)">Filtre koşuluna uyan dosya bulunamadı.</p>
+        <div class="welcome-icon">${icon('star', { size: 40 })}</div>
+        <p style="color:var(--text2)">${esc(empty)}</p>
       </div>`;
     return;
   }
@@ -93,11 +95,37 @@ export function showAllVideos() {
   state.currentNode = null;
   state.navStack    = [];
   destroyViewer();
-  showView();
+  showView('all');
   document.getElementById('breadcrumb').innerHTML = '<span class="bc-current">Tüm videolar</span>';
   const content = document.getElementById('content');
   content.innerHTML = '';
   renderMediaSection(content, 'Videolar', vids, 'video');
+}
+
+// Tüm klasörler (geçici; P4'te #klasorler sayfası olacak)
+export function showFolders() {
+  const nodes = topFolders(state.tree);
+  state.currentNode = null;
+  // Tek kökte alt klasörlere inerken yol çubuğunda kök de görünsün
+  state.navStack = state.tree.length === 1 ? [state.tree[0]] : [];
+  showView('folders');
+  document.getElementById('breadcrumb').innerHTML = '<span class="bc-current">Klasörler</span>';
+  renderContent({ children: nodes, files: [] });
+}
+
+// Favoriler (geçici düz liste; P4'te #favoriler sayfası olacak)
+export async function showFavorites() {
+  const res = await api('/api/favorites').catch(() => ({ favorites: [] }));
+  const byPath = new Map();
+  const walk = n => { (n.files || []).forEach(f => byPath.set(f.path, f)); (n.children || []).forEach(walk); };
+  state.tree.forEach(walk);
+  const files = (res.favorites || []).map(p => byPath.get(p)).filter(Boolean);
+  state.currentNode = null;
+  state.navStack    = [];
+  _showGlobalFilterResults(files, {
+    title: 'Favoriler', page: 'favorites',
+    empty: 'Henüz favori yok. Bir kartın üstündeki yıldıza tıklayın.',
+  });
 }
 
 // Etiket / favori filtresi (üst şeritteki "Etiketler" düğmesi)
@@ -107,7 +135,7 @@ export async function showFilters() {
   state.currentNode = null;
   state.navStack    = [];
   destroyViewer();
-  showView();
+  showView('tags');
   document.getElementById('breadcrumb').innerHTML = '<span class="bc-current">Etiketler</span>';
   document.getElementById('content').innerHTML = `
     <div class="welcome">

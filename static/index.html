@@ -29,15 +29,7 @@
       <span class="logo-mark"></span>
       <span class="logo-name">medyago</span>
     </button>
-    <div class="search-wrap">
-      <span class="search-icon"></span>
-      <input id="searchInput" type="text" placeholder="Ara..." autocomplete="off"/>
-    </div>
-    <div class="top-actions">
-      <button id="btnFilters"  class="icon-btn" title="Etiketler ve filtre"></button>
-      <button id="btnRefresh"  class="icon-btn" title="Klasörleri yenile"></button>
-      <button id="btnSettings" class="icon-btn" title="Ayarlar"></button>
-    </div>
+    <button id="btnRefresh" class="icon-btn" title="Klasörleri yenile"></button>
   </header>
 
   <main id="main" data-view="home">
@@ -60,6 +52,9 @@
     </div>
   </main>
  
+  <!-- Yüzen dock (dock.js doldurur) -->
+  <nav id="dock"></nav>
+
   <!-- Ayarlar -->
   <div id="settingsOverlay" class="overlay hidden">
     <div class="panel">
