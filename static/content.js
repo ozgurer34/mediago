@@ -1,6 +1,8 @@
 /* content.js — Klasör görüntüleme, breadcrumb, medya kartları */
  
 import { state }                                    from './state.js';
+import { showHome, showView }                       from './views.js';
+import { icon }                                     from './icons.js';
 import { buildStackFor }                            from './tree.js';
 import { esc, fmt_size, fmt_date, ext_label,
          thumbToUrl, hashId, count_files, api, toast } from './utils.js';
@@ -30,6 +32,8 @@ initTagSystem().then(() => {
       _showGlobalFilterResults(globalResults);
     } else if (state.currentNode) {
       renderContent(state.currentNode);
+    } else if (document.getElementById('main').dataset.view === 'view') {
+      showHome();   // filtre kalktı, açık klasör yok → ana sayfaya dön
     }
   });
 });
@@ -38,12 +42,14 @@ initTagSystem().then(() => {
 export function showFolder(node, stack = null) {
   state.currentNode = node;
   state.navStack    = stack ?? buildStackFor(node, state.tree) ?? [];
+  showView();
   renderBreadcrumb();
   renderContent(node);
 }
  
 // ── Global filtre sonuçlarını göster ─────────────────────────────────────
 async function _showGlobalFilterResults(files) {
+  showView();
   destroyViewer();
   const content = document.getElementById('content');
   content.innerHTML = '';
@@ -75,17 +81,41 @@ async function _showGlobalFilterResults(files) {
   if (audios.length) renderMediaSection(content, 'Ses', audios, 'audio');
 }
  
-export function showWelcome() {
+// Eski ad korunuyor: karşılama artık ana sayfa.
+export function showWelcome() { showHome(); }
+
+// Tüm videolar (geçici düz liste; P4'te tam sayfa ızgaraya dönüşecek)
+export function showAllVideos() {
+  const vids = [];
+  const walk = n => { (n.files || []).forEach(f => f.type === 'video' && vids.push(f)); (n.children || []).forEach(walk); };
+  state.tree.forEach(walk);
+  vids.sort((a, b) => a.name.localeCompare(b.name, 'tr'));
+  state.currentNode = null;
+  state.navStack    = [];
+  destroyViewer();
+  showView();
+  document.getElementById('breadcrumb').innerHTML = '<span class="bc-current">Tüm videolar</span>';
+  const content = document.getElementById('content');
+  content.innerHTML = '';
+  renderMediaSection(content, 'Videolar', vids, 'video');
+}
+
+// Etiket / favori filtresi (üst şeritteki "Etiketler" düğmesi)
+export async function showFilters() {
+  const results = await collectGlobalFiltered(state.tree);
+  if (results !== null) { _showGlobalFilterResults(results); return; }
+  state.currentNode = null;
+  state.navStack    = [];
+  destroyViewer();
+  showView();
+  document.getElementById('breadcrumb').innerHTML = '<span class="bc-current">Etiketler</span>';
   document.getElementById('content').innerHTML = `
     <div class="welcome">
-      <div class="welcome-icon">◈</div>
-      <h1>medyago</h1>
-      <p>Soldan bir klasör seçin veya arama yapın.</p>
-      <p class="welcome-hint">İlk kurulumda <strong>Ayarlar</strong>'dan klasör ekleyin.</p>
+      <div class="welcome-icon">${icon('tag', { size: 40 })}</div>
+      <p style="color:var(--text2)">Yukarıdaki filtre çubuğundan bir etiket veya favori seçin.</p>
     </div>`;
-  document.getElementById('breadcrumb').innerHTML = '';
 }
- 
+
 // ── Breadcrumb ────────────────────────────────────────────────────────────
 function renderBreadcrumb() {
   const bc = document.getElementById('breadcrumb');
@@ -137,7 +167,7 @@ export function renderContent(node) {
       const card = document.createElement('div');
       card.className = 'folder-card';
       card.innerHTML = `
-        <div class="folder-icon">◫</div>
+        <div class="folder-icon">${icon('folder', { size: 22 })}</div>
         <div class="folder-name">${esc(child.name)}</div>
         <div class="folder-meta">${count_files(child)} öğe</div>`;
       card.addEventListener('click', () =>

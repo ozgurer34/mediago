@@ -342,6 +342,20 @@ export function isFavorite(path) {
   return _favorites.has(path);
 }
 
+/** Favori aç/kapat (ana sayfa kartları için). Yeni durumu döner (true=favori), hata → null. */
+export async function toggleFavorite(path) {
+  const res = await api('/api/favorite', {
+    method:  'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body:    JSON.stringify({ file_path: path }),
+  });
+  if (!res.ok) return null;
+  if (res.favorited) { _favorites.add(path);    toast('Favorilere eklendi'); }
+  else               { _favorites.delete(path); toast('Favorilerden çıkarıldı'); }
+  _notifyFilterChange();
+  return !!res.favorited;
+}
+
 export function onFilterChange(cb) {
   _filterCbs.push(cb);
 }

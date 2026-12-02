@@ -24,47 +24,39 @@
 </head>
 <body>
  
-  <!-- Sizin standart HTML yapınız aynı kalıyor... -->
-  <button id="btnSidebarToggle" class="btn-sidebar-toggle" title="Sidebar aç/kapat">◀</button>
- 
-  <aside id="sidebar">
-    <div class="logo">
-      <span class="logo-icon">▶</span>
-      <span class="logo-text">medyago</span>
-    </div>
+  <header id="topbar">
+    <button id="btnLogo" class="logo-btn" title="Ana sayfa">
+      <span class="logo-mark"></span>
+      <span class="logo-name">medyago</span>
+    </button>
     <div class="search-wrap">
+      <span class="search-icon"></span>
       <input id="searchInput" type="text" placeholder="Ara..." autocomplete="off"/>
-      <span class="search-icon">⌕</span>
     </div>
-    <nav id="sideNav">
-      <div class="nav-loading">Yükleniyor…</div>
-    </nav>
-    <div class="sidebar-bottom">
-      <button id="btnSettings" class="btn-ghost">⚙ Ayarlar</button>
-      <button id="btnRefresh"  class="btn-ghost">↺ Yenile</button>
+    <div class="top-actions">
+      <button id="btnFilters"  class="icon-btn" title="Etiketler ve filtre"></button>
+      <button id="btnRefresh"  class="icon-btn" title="Klasörleri yenile"></button>
+      <button id="btnSettings" class="icon-btn" title="Ayarlar"></button>
     </div>
-  </aside>
- 
-  <main id="main">
-    <div id="cardSizeBar">
-      <div class="size-presets">
-        <button class="size-preset btn-ghost-sm" data-px="130" title="Liste">▤</button>
-        <button class="size-preset btn-ghost-sm" data-px="180" title="Küçük">⊞</button>
-        <button class="size-preset btn-ghost-sm" data-px="240" title="Normal">▣</button>
-        <button class="size-preset btn-ghost-sm" data-px="320" title="Büyük">◻</button>
+  </header>
+
+  <main id="main" data-view="home">
+    <div id="home"></div>
+
+    <div id="view">
+      <div id="cardSizeBar">
+        <div class="size-presets">
+          <button class="size-preset btn-ghost-sm" data-px="130" title="Liste">▤</button>
+          <button class="size-preset btn-ghost-sm" data-px="180" title="Küçük">⊞</button>
+          <button class="size-preset btn-ghost-sm" data-px="240" title="Normal">▣</button>
+          <button class="size-preset btn-ghost-sm" data-px="320" title="Büyük">◻</button>
+        </div>
+        <input type="range" id="mainCardSizeSlider" min="120" max="400" value="200" step="10"/>
+        <span id="mainCardSizeValue">200px</span>
       </div>
-      <input type="range" id="mainCardSizeSlider" min="120" max="400" value="200" step="10"/>
-      <span id="mainCardSizeValue">200px</span>
-    </div>
-    <div id="filterBar"></div>
-    <div id="breadcrumb"></div>
-    <div id="content">
-      <div class="welcome">
-        <div class="welcome-icon">◈</div>
-        <h1>medyago</h1>
-        <p>Soldan bir klasör seçin veya arama yapın.</p>
-        <p class="welcome-hint">İlk kurulumda <strong>Ayarlar</strong>'dan klasör ekleyin.</p>
-      </div>
+      <div id="filterBar"></div>
+      <div id="breadcrumb"></div>
+      <div id="content"></div>
     </div>
   </main>
  

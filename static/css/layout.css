@@ -1,15 +1,18 @@
 /* ── Layout ──────────────────────────────────────────────────────────────── */
-body { display: flex; }
- 
+body { display: flex; flex-direction: column; }
+
 main#main {
   flex: 1;
-  height: 100vh;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
 
-#sidebar.collapsed + #main { margin-left: 0; }
+/* Ana sayfa / klasör görünümü geçişi (views.js) */
+#view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#main[data-view="home"] #view { display: none; }
+#main[data-view="view"] #home { display: none; }
 
 /* ── Breadcrumb ──────────────────────────────────────────────────────────── */
 #breadcrumb {

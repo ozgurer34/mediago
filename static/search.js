@@ -4,6 +4,9 @@ import { state }                            from './state.js';
 import { api, esc }                         from './utils.js';
 import { renderMediaSection, showWelcome }  from './content.js';
 import { renderImageSection }               from './gallery.js';
+import { showView }                         from './views.js';
+import { icon }                             from './icons.js';
+import { goHome }                           from './home.js';
  
 let searchTimer = null;
  
@@ -17,21 +20,20 @@ export function initSearch() {
 async function doSearch(q) {
   if (!q.trim()) {
     if (state.currentNode) {
-      // content.js'ten renderContent'i çağır
-      const { renderContent } = await import('./content.js');
-      renderContent(state.currentNode);
+      const { showFolder } = await import('./content.js');
+      showFolder(state.currentNode, state.navStack);   // içerik + yol çubuğunu geri getirir
     } else {
-      showWelcome();
+      goHome();
     }
-    document.getElementById('breadcrumb').innerHTML = '';
     return;
   }
+  showView();
  
   const data    = await api(`/api/search?q=${encodeURIComponent(q)}`);
   const content = document.getElementById('content');
  
   document.getElementById('breadcrumb').innerHTML =
-    `<span class="bc-current">🔍 "${esc(q)}"</span>`;
+    `<span class="bc-current">${icon('search', { size: 14 })} "${esc(q)}"</span>`;
   content.innerHTML = '';
  
   if (!data.results?.length) {

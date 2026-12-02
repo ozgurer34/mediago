@@ -3,6 +3,7 @@
 export const state = {
   // ── Klasör navigasyonu ──────────────────────────────────────────────
   tree:        [],    // Tüm klasör ağacı
+  unavailable: [],    // Erişilemeyen izlenen klasörler (disk bağlı değil vb.)
   currentNode: null,  // Şu an görüntülenen klasör
   navStack:    [],    // Breadcrumb yığını
  

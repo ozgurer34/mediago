@@ -771,7 +771,15 @@ def api_tree():
         save_cache({"fingerprint": fp, "tree": tree, "ts": time.time()})
     else:
         tree = get_tree_cached()
-    return jsonify({"tree": tree})
+    # Bağlı olmayan / silinmiş izlenen klasörler (harici disk takılı değil vb.)
+    cfg = load_config()
+    unavailable = []
+    for d in cfg.get("watched_dirs", []):
+        try:
+            if not Path(d).is_dir(): unavailable.append(d)
+        except OSError:
+            unavailable.append(d)
+    return jsonify({"tree": tree, "unavailable": unavailable})
  
 @app.route("/api/config", methods=["GET"])
 def api_config_get():

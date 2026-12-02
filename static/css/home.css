@@ -1,0 +1,221 @@
+/* static/css/home.css — Üst şerit, ana sayfa (hero + raflar) */
+
+.ic { flex-shrink: 0; vertical-align: middle; }
+
+/* ── Üst şerit (P3'te yerini dock alacak; arama Ctrl+K paletine taşınacak) ── */
+#topbar {
+  height: 56px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 28px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+.logo-btn {
+  display: flex; align-items: center; gap: 9px;
+  background: none; border: 0; color: var(--text);
+  font: 600 15px var(--font-main); letter-spacing: -0.02em;
+  cursor: pointer; padding: 0;
+}
+.logo-mark {
+  width: 24px; height: 24px; border-radius: 7px;
+  background: var(--foreground); color: var(--bg);
+  display: grid; place-items: center;
+}
+.search-wrap { position: relative; flex: 0 1 340px; margin-left: 8px; }
+.search-wrap input {
+  width: 100%; height: 34px;
+  background: var(--bg3); border: 1px solid var(--border); border-radius: 8px;
+  padding: 0 12px 0 34px;
+  color: var(--text); font: 13px var(--font-main);
+  outline: none; transition: border-color var(--transition);
+}
+.search-wrap input:focus { border-color: var(--ring); }
+.search-wrap input::placeholder { color: var(--text3); }
+.search-icon {
+  position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+  color: var(--text3); pointer-events: none; display: flex;
+}
+.top-actions { margin-left: auto; display: flex; gap: 6px; }
+.icon-btn {
+  width: 34px; height: 34px; display: grid; place-items: center;
+  background: transparent; border: 1px solid transparent; border-radius: 8px;
+  color: var(--text2); cursor: pointer;
+  transition: background var(--transition), color var(--transition), border-color var(--transition);
+}
+.icon-btn:hover { background: var(--bg4); color: var(--text); }
+
+/* ── Ana sayfa kapsayıcı ─────────────────────────────────────────────────── */
+#home {
+  flex: 1; min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.home-inner { padding: 22px 0 110px; }       /* alt boşluk: ses çubuğu + ileride dock */
+
+.home-note {
+  display: inline-flex; align-items: center; gap: 7px;
+  margin: 0 28px 16px; padding: 4px 10px;
+  border: 1px solid var(--border); border-radius: 999px;
+  color: var(--text2); font-size: 12px;
+}
+
+/* ── Hero ────────────────────────────────────────────────────────────────── */
+.hero {
+  position: relative; overflow: hidden; cursor: pointer; color: #fff;
+  margin: 0 28px 34px;
+  height: min(44vh, 360px);
+  border: 1px solid var(--border); border-radius: 16px;
+  background: var(--bg3);
+  display: flex; align-items: flex-end; padding: 28px;
+  transition: height 0.35s ease, padding 0.35s ease, margin 0.35s ease;
+}
+.hbg {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; transition: transform 0.6s ease;
+  background: linear-gradient(135deg, #27272a, #09090b);
+}
+.hero:hover .hbg { transform: scale(1.04); }
+.hero::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(transparent 25%, rgba(0, 0, 0, 0.78));
+}
+.hc { position: relative; z-index: 1; max-width: 560px; min-width: 0; }
+.hlabel { display: block; font-size: 12px; color: rgba(255, 255, 255, 0.65); margin-bottom: 4px; }
+.hc b {
+  display: block; font-size: 26px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.2;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.hsub { display: block; color: rgba(255, 255, 255, 0.7); font-size: 13px; margin-top: 2px; }
+.hbar { height: 3px; background: rgba(255, 255, 255, 0.25); border-radius: 9px; margin: 14px 0; overflow: hidden; }
+.hbar i { display: block; height: 100%; background: #fff; }
+.hbtn {
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 36px; padding: 0 16px; border: 0; border-radius: 8px;
+  background: #fafafa; color: #18181b; font: 500 13px var(--font-main); cursor: pointer;
+}
+.hbtn:hover { background: #e4e4e7; }
+.hx {
+  position: absolute; top: 12px; right: 12px; z-index: 2;
+  width: 32px; height: 32px; display: grid; place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 8px;
+  background: rgba(0, 0, 0, 0.4); backdrop-filter: blur(8px);
+  color: #fff; cursor: pointer;
+}
+.hx svg { transition: transform 0.3s; }
+.hero.min .hx svg { transform: rotate(180deg); }
+
+/* küçültülmüş: ince şerit */
+.hero.min { height: 56px; padding: 0 56px 0 18px; align-items: center; margin-bottom: 26px; }
+.hero.min .hc { display: flex; align-items: center; gap: 14px; max-width: none; width: 100%; }
+.hero.min .hc b { font-size: 14px; }
+.hero.min .hlabel { display: none; }
+.hero.min .hsub, .hero.min .hbar { display: none; }
+.hero.min .hbtn { height: 30px; margin-left: auto; }
+.hero.min .hbg { opacity: 0.55; }
+
+/* ── Raflar ──────────────────────────────────────────────────────────────── */
+.shelf { margin-bottom: 34px; }
+.shelf h2 {
+  margin: 0 28px 12px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em;
+}
+.shelf-empty { margin: 0 28px; color: var(--text3); font-size: 13px; }
+.shelf-wrap { position: relative; }
+.row {
+  display: flex; gap: 14px; overflow-x: auto; overflow-y: hidden;
+  padding: 6px 28px 12px;
+  scrollbar-width: none; cursor: grab; user-select: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fl, 0px), #000 calc(100% - var(--fr, 0px)), transparent);
+          mask-image: linear-gradient(90deg, transparent, #000 var(--fl, 0px), #000 calc(100% - var(--fr, 0px)), transparent);
+}
+.row::-webkit-scrollbar { display: none; }
+.row.drag { cursor: grabbing; }
+.row.drag .hcard, .row.drag .hfold { pointer-events: none; }
+.row img { -webkit-user-drag: none; user-select: none; }
+
+.arr {
+  position: absolute; top: calc(50% - 26px); z-index: 3;
+  width: 36px; height: 36px; display: grid; place-items: center;
+  border: 1px solid var(--border); border-radius: 50%;
+  background: rgba(24, 24, 27, 0.78); backdrop-filter: blur(10px);
+  color: var(--text); cursor: pointer; opacity: 0; transition: opacity 0.2s, background 0.15s;
+}
+.arr:hover { background: rgba(39, 39, 42, 0.95); }
+.shelf-wrap:hover .arr { opacity: 1; }
+.arr.l { left: 10px; } .arr.r { right: 10px; }
+.arr.off { opacity: 0 !important; pointer-events: none; }
+
+/* ── Video kartı ─────────────────────────────────────────────────────────── */
+.hcard { flex: 0 0 250px; min-width: 0; }
+.hth {
+  position: relative; aspect-ratio: 16 / 9; overflow: hidden; cursor: pointer;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--bg3);
+  transition: transform 0.25s, border-color 0.2s;
+}
+.hcard:hover .hth { border-color: #52525b; transform: translateY(-2px); }
+.hth img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hph {
+  position: absolute; inset: 0; display: grid; place-items: center; color: var(--text3);
+  background: linear-gradient(135deg, #1f1f23, #121214);
+}
+.hcard p {
+  margin: 8px 2px 0; font-size: 13px; font-weight: 500;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.htm {
+  position: absolute; right: 8px; bottom: 10px; padding: 0 6px;
+  font: 11px var(--font-mono); color: #fff;
+  background: rgba(0, 0, 0, 0.6); border-radius: 4px; backdrop-filter: blur(6px);
+}
+.hpg { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255, 255, 255, 0.25); }
+.hpg i { display: block; height: 100%; background: #fff; }
+.hfav {
+  position: absolute; left: 8px; top: 8px; width: 26px; height: 26px;
+  display: grid; place-items: center; padding: 0;
+  border: 0; border-radius: 6px; cursor: pointer;
+  background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(6px);
+  color: #fff; opacity: 0; transition: opacity 0.2s, color 0.2s;
+}
+.hcard:hover .hfav { opacity: 1; }
+.hfav.on { opacity: 1; color: #facc15; }
+
+/* ── Klasör kartı (üst üste binmiş önizleme yığını) ──────────────────────── */
+.hfold {
+  flex: 0 0 220px; min-width: 0; cursor: pointer;
+  padding: 12px; border: 1px solid var(--border); border-radius: 12px;
+  background: var(--bg3);
+  transition: transform 0.2s, border-color 0.2s;
+}
+.hfold:hover { border-color: #52525b; transform: translateY(-2px); }
+.hstack { position: relative; aspect-ratio: 16 / 9; margin-bottom: 10px; }
+.hstack img {
+  position: absolute; width: 76%; aspect-ratio: 16 / 9; object-fit: cover;
+  border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+}
+.hstack img:nth-child(1) { left: 0;   bottom: 0;   z-index: 3; }
+.hstack img:nth-child(2) { left: 12%; bottom: 12%; z-index: 2; opacity: 0.85; }
+.hstack img:nth-child(3) { left: 24%; bottom: 24%; z-index: 1; opacity: 0.65; }
+.hstack .hph { border-radius: 8px; border: 1px solid var(--border); }
+.hmeta { display: flex; flex-direction: column; min-width: 0; }
+.hmeta b { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hmeta span { font-size: 12px; color: var(--text3); }
+.hfold.all { background: var(--foreground); color: var(--bg); }
+.hfold.all:hover { border-color: var(--foreground); }
+.hfold.all .hstack { display: grid; place-items: center; }
+.hfold.all .hmeta span { color: inherit; opacity: 0.6; }
+
+/* ── Boş / erişilemez ────────────────────────────────────────────────────── */
+.home-empty {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  gap: 10px; padding: 14vh 28px 0; color: var(--text2);
+}
+.home-empty h3 { color: var(--text); font-size: 17px; font-weight: 600; }
+.home-empty ul {
+  list-style: none; font: 12px var(--font-mono); color: var(--text3);
+  max-width: 560px; word-break: break-all;
+}
+.home-empty .btn-accent { display: inline-flex; align-items: center; gap: 7px; margin-top: 8px; }
