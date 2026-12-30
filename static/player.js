@@ -3,11 +3,13 @@
 import { state } from './state.js';
 import { esc, thumbToUrl, fmt_size, api, toast } from './utils.js';
 import { promptDialog } from './dialog.js';
+import { icon }                    from './icons.js';
+import { revealInFileManager }     from './reveal.js';
  
 const SAVE_MS          = 5000;
 const RESUME_MIN       = 10;
 const RESUME_THRESHOLD = 0.05;
-const PREFS_KEY        = 'medyago-player-prefs';
+const PREFS_KEY        = 'mediago-player-prefs';
  
 let _player     = null;
 let _markers    = [];
@@ -156,6 +158,12 @@ function _initVideoJS(f, videoEl, sidePanel, autoplay) {
   });
  
   if (f.thumb_jpg && !isAudio) _player.poster(thumbToUrl(f.thumb_jpg));
+
+  // Başlık çubuğu: dosya adı + klasörü (kontroller gizlenince birlikte kaybolur)
+  const tb = document.createElement('div');
+  tb.className = 'mg-title-bar';
+  tb.innerHTML = `<b>${esc(f.name.replace(/\.[^.]+$/, ''))}</b><span>${esc(f.path.split('/').slice(-2, -1)[0] || '')}</span>`;
+  _player.el().appendChild(tb);
   if (prefs.volume !== undefined) _player.volume(prefs.volume);
   if (prefs.muted  !== undefined) _player.muted(prefs.muted);
  
@@ -235,7 +243,7 @@ function _buildControlBar(f, sidePanel) {
     handleClick()   { _jumpMarker(-1); }
     createEl()      {
       const el = super.createEl('button', {}, { title: 'Önceki İşaret [Q]' });
-      el.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="4" x2="5" y2="20"/></svg>';
+      el.innerHTML = icon('skip-back', { size: 20 });
       return el;
     }
   }
@@ -248,7 +256,7 @@ function _buildControlBar(f, sidePanel) {
     handleClick()   { _askForMarker(state.player.list[state.player.index]?.path); }
     createEl()      {
       const el = super.createEl('button', {}, { title: 'İşaret Ekle [W]' });
-      el.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>';
+      el.innerHTML = icon('map-pin', { size: 20 });
       return el;
     }
   }
@@ -261,7 +269,7 @@ function _buildControlBar(f, sidePanel) {
     handleClick()   { _jumpMarker(+1); }
     createEl()      {
       const el = super.createEl('button', {}, { title: 'Sonraki İşaret [E]' });
-      el.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="4" x2="19" y2="20"/></svg>';
+      el.innerHTML = icon('skip-forward', { size: 20 });
       return el;
     }
   }
@@ -281,7 +289,7 @@ function _buildControlBar(f, sidePanel) {
     handleClick()   { _toggleSubtitle(); }
     createEl()      {
       const el = super.createEl('button', {}, { title: 'Altyazı [B]' });
-      el.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-8 11H5v-2h7v2zm8 0h-6v-2h6v2zm0-4H5V9h15v2z"/></svg>';
+      el.innerHTML = icon('captions', { size: 20 });
       return el;
     }
   }
@@ -303,20 +311,36 @@ function _buildControlBar(f, sidePanel) {
     }
     createEl()      {
       const el = super.createEl('button', {}, { title: 'Altyazı Ayarları [S]' });
-      el.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.07-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.07,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/></svg>';
+      el.innerHTML = icon('settings', { size: 20 });
       return el;
     }
   }
   vjs.registerComponent('SubsSettingsBtn', SubsSettingsBtn);
   rightGroup.addChild('SubsSettingsBtn', {});
  
+  // Dosya yöneticisinde göster
+  class RevealBtn extends Btn {
+    buildCSSClass() { return `vjs-reveal-btn vjs-ctrl-btn ${super.buildCSSClass()}`; }
+    handleClick()   {
+      const cur = state.player.list[state.player.index];
+      if (cur) revealInFileManager(cur.path);
+    }
+    createEl()      {
+      const el = super.createEl('button', {}, { title: 'Dosya yöneticisinde göster' });
+      el.innerHTML = icon('folder-open', { size: 20 });
+      return el;
+    }
+  }
+  vjs.registerComponent('RevealBtn', RevealBtn);
+  rightGroup.addChild('RevealBtn', {});
+
   // Playlist toggle (P)
   class PlaylistBtn extends Btn {
     buildCSSClass() { return `vjs-playlist-btn vjs-ctrl-btn ${super.buildCSSClass()}`; }
     handleClick()   { _togglePanel(); }
     createEl()      {
       const el = super.createEl('button', {}, { title: 'Playlist [P]' });
-      el.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>';
+      el.innerHTML = icon('list-video', { size: 20 });
       return el;
     }
   }
@@ -331,8 +355,7 @@ function _buildControlBar(f, sidePanel) {
     }
     createEl()      {
       const el = super.createEl('button', {}, { title: 'Tam Ekran [F11]' });
-      el.innerHTML = `<svg class="icon-expand" viewBox="0 0 24 24" fill="currentColor"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
-        <svg class="icon-compress" viewBox="0 0 24 24" fill="currentColor" style="display:none"><path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"/></svg>`;
+      el.innerHTML = icon('maximize', { size: 20, cls: 'icon-expand' }) + icon('minimize', { size: 20, cls: 'icon-compress', style: 'display:none' });
       return el;
     }
   }
@@ -377,7 +400,7 @@ function _buildSidePanel(panel, filePath) {
       item.className = 'plist-item' + (i === state.player.index ? ' active' : '');
       item.innerHTML = `
         <div class="plist-thumb">
-          ${f.thumb_jpg ? `<img src="${thumbToUrl(f.thumb_jpg)}"/>` : '<span class="plist-thumb-icon">▶</span>'}
+          ${f.thumb_jpg ? `<img src="${thumbToUrl(f.thumb_jpg)}"/>` : `<span class="plist-thumb-icon">${icon('play', { size: 16 })}</span>`}
         </div>
         <div class="plist-info">
           <div class="plist-name" title="${esc(f.name)}">${esc(f.name)}</div>
@@ -483,7 +506,7 @@ function _renderSideMarkers(filePath) {
       <span class="marker-num">${i + 1}</span>
       <span class="marker-ts">${_fmt(m.position)}</span>
       <span class="marker-lbl">${esc(m.label || '—')}</span>
-      <button class="marker-del-btn" title="Sil">✕</button>`;
+      <button class="marker-del-btn" title="Sil">${icon('x', { size: 13 })}</button>`;
     row.querySelector('.marker-del-btn').addEventListener('click', async e => {
       e.stopPropagation();
       await api('/api/markers/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: m.id }) }).catch(() => {});
@@ -650,7 +673,7 @@ async function _handleResume(filePath, containerEl) {
     const pill = document.createElement('div');
     pill.className = 'resume-pill';
     pill.innerHTML = `<span class="resume-text">Kaldığın yer: <strong>${_fmt(res.position)}</strong></span>
-      <button class="resume-go">▶ Devam</button><button class="resume-x">✕</button>`;
+      <button class="resume-go">${icon('play', { size: 11, fill: true })} Devam</button><button class="resume-x">${icon('x', { size: 14 })}</button>`;
     pill.querySelector('.resume-go').addEventListener('click', () => { _player.currentTime(res.position); _player.play(); pill.remove(); });
     pill.querySelector('.resume-x').addEventListener('click',  () => pill.remove());
     containerEl.appendChild(pill);

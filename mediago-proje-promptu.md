@@ -1,8 +1,8 @@
-# medyago — Proje Tanıtım Promptu
+# mediago — Proje Tanıtım Promptu
 
 ## Proje Hakkında
 
-**medyago**, yerel klasörlerdeki video, resim ve ses dosyalarını modern bir web arayüzünden
+**mediago**, yerel klasörlerdeki video, resim ve ses dosyalarını modern bir web arayüzünden
 gezmeye, oynatmaya ve yönetmeye yarayan bir yerel medya galerisi uygulamasıdır.
 Python + Flask tabanlı bir yerel sunucu üzerinde çalışır; tarayıcıda `http://localhost:8090`
 adresinden erişilir. Masaüstü entegrasyonu için `.desktop` dosyası mevcuttur.
@@ -26,7 +26,7 @@ adresinden erişilir. Masaüstü entegrasyonu için `.desktop` dosyası mevcuttu
 
 ```
 /mediago/                        ← Proje kök klasörü
-├── medyago.py                   ← Flask backend (ana sunucu)
+├── mediago.py                   ← Flask backend (ana sunucu)
 ├── config.json                  ← Kullanıcı ayarları (otomatik oluşur)
 ├── cache.json                   ← Klasör tarama önbelleği
 ├── thumbnails/                  ← ffmpeg ile üretilen GIF + JPG önizlemeler
@@ -50,7 +50,7 @@ adresinden erişilir. Masaüstü entegrasyonu için `.desktop` dosyası mevcuttu
 
 ---
 
-## Backend (medyago.py) — Temel API Rotaları
+## Backend (mediago.py) — Temel API Rotaları
 
 ```
 GET  /                          → index.html
@@ -206,7 +206,7 @@ sudo apt install ffmpeg
 
 # Başlatma
 cd /path/to/mediago
-python3 medyago.py
+python3 mediago.py
 # → http://localhost:8090
 ```
 

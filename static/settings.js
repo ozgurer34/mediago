@@ -1,97 +1,119 @@
 
-/* settings.js — Ayarlar paneli + kart boyutu + thumbnail işlemleri */
+/* settings.js — Ayarlar paneli + kart boyutu + önizleme işlemleri */
  
 import { api, esc, toast }  from './utils.js';
 import { loadTree }         from './tree.js';
-import { setCardSize }      from './content.js';
+import { setCardSize, savedCardSize } from './content.js';
 import { confirmDialog }    from './dialog.js';
+import { icon }             from './icons.js';
+import { state }            from './state.js';
+import { flowInto }         from './numbers.js';
+import { go }              from './router.js';
+import { welcomeEnabled, setWelcomeEnabled } from './prefs.js';
  
 let cfg = { watched_dirs: [], excluded_dirs: [], card_size: 200 };
 let progressTimer = null;
- 
+let dirty = false;                       // klasör listelerinde kaydedilmemiş değişiklik
+
+const $ = id => document.getElementById(id);
+
+function setDirty(v) {
+  dirty = v;
+  $('settingsDirty').hidden = !v;
+}
+
 export function initSettings() {
-  document.getElementById('btnSettings')
-    .addEventListener('click', openSettings);
-  document.getElementById('closeSettings')
-    .addEventListener('click', closeSettings);
-  document.getElementById('btnSaveSettings')
-    .addEventListener('click', saveSettings);
-  document.getElementById('btnAddWatched')
-    .addEventListener('click', () => addDir('watched'));
-  document.getElementById('btnAddExcluded')
-    .addEventListener('click', () => addDir('excluded'));
-  document.getElementById('newWatchedDir')
-    .addEventListener('keydown', e => e.key === 'Enter' && addDir('watched'));
-  document.getElementById('newExcludedDir')
-    .addEventListener('keydown', e => e.key === 'Enter' && addDir('excluded'));
- 
-  // Thumbnail işlemleri
-  document.getElementById('btnMissingThumbs')
-    .addEventListener('click', buildMissingThumbs);
-  document.getElementById('btnBuildAllThumbs')
-    .addEventListener('click', buildAllThumbs);
-  document.getElementById('btnRebuildAllThumbs')
-    .addEventListener('click', rebuildAllThumbs);
-  document.getElementById('btnCleanOrphans')
-    .addEventListener('click', cleanOrphanThumbs);
-  document.getElementById('btnDeleteAllThumbs')
-    .addEventListener('click', deleteAllThumbs);
- 
-  // Dönüşüm işlemleri
-  const cleanConvBtn = document.getElementById('btnCleanConverted');
+  const overlay = $('settingsOverlay');
+
+  // data-icon="…" taşıyan düğmelere Lucide ikonu ekle
+  overlay.querySelectorAll('[data-icon]').forEach(el => {
+    el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon, { size: el.classList.contains('btn-close') ? 18 : 14 }));
+  });
+
+  $('btnSettings').addEventListener('click', openSettings);
+  $('closeSettings').addEventListener('click', requestCloseSettings);
+  $('btnCancelSettings').addEventListener('click', requestCloseSettings);
+  $('btnSaveSettings').addEventListener('click', saveSettings);
+  overlay.addEventListener('mousedown', e => { if (e.target === overlay) requestCloseSettings(); });
+
+  $('btnAddWatched').addEventListener('click', () => addDir('watched'));
+  $('btnAddExcluded').addEventListener('click', () => addDir('excluded'));
+  $('newWatchedDir').addEventListener('keydown',  e => e.key === 'Enter' && addDir('watched'));
+  $('newExcludedDir').addEventListener('keydown', e => e.key === 'Enter' && addDir('excluded'));
+
+  // Önizleme işlemleri
+  $('btnMissingThumbs').addEventListener('click', buildMissingThumbs);
+  $('btnBuildAllThumbs').addEventListener('click', buildAllThumbs);
+  $('btnRebuildAllThumbs').addEventListener('click', rebuildAllThumbs);
+  $('btnCleanOrphans').addEventListener('click', cleanOrphanThumbs);
+  $('btnDeleteAllThumbs').addEventListener('click', deleteAllThumbs);
+  const cleanConvBtn = $('btnCleanConverted');
   if (cleanConvBtn) cleanConvBtn.addEventListener('click', cleanConverted);
- 
-  // Kart boyutu slider
-  const slider  = document.getElementById('cardSizeSlider');
-  const sizeVal = document.getElementById('cardSizeValue');
-  if (slider) {
-    slider.addEventListener('input', () => {
-      sizeVal.textContent = slider.value + 'px';
-      setCardSize(parseInt(slider.value));
-    });
-  }
- 
-  // Preset butonları
+
+  // Açılış: karşılama sayfası (anında etkili, kaydetmeye gerek yok)
+  $('welcomeToggle').addEventListener('change', e => setWelcomeEnabled(e.target.checked));
+  document.addEventListener('prefs:welcome', e => { $('welcomeToggle').checked = e.detail; });
+  $('btnShowWelcome').addEventListener('click', async () => {
+    await requestCloseSettings();
+    if ($('settingsOverlay').classList.contains('hidden')) go('karsilama');
+  });
+
+  // Kart boyutu: setCardSize ana çubuk, bu panel ve ön ayar vurgusunu senkron tutar
+  $('cardSizeSlider')?.addEventListener('input', e => setCardSize(parseInt(e.target.value, 10)));
   document.querySelectorAll('.size-preset').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const px = parseInt(btn.dataset.px);
-      if (slider) { slider.value = px; sizeVal.textContent = px + 'px'; }
-      setCardSize(px);
-    });
+    btn.addEventListener('click', () => setCardSize(parseInt(btn.dataset.px, 10)));
   });
 }
- 
+
 async function openSettings() {
   cfg = await api('/api/config');
+  setDirty(false);
+  $('welcomeToggle').checked = welcomeEnabled();
   renderList('watchedList',  cfg.watched_dirs,  'watched');
   renderList('excludedList', cfg.excluded_dirs, 'excluded');
  
-  const slider  = document.getElementById('cardSizeSlider');
-  const sizeVal = document.getElementById('cardSizeValue');
-  if (slider && cfg.card_size) {
-    slider.value        = cfg.card_size;
-    sizeVal.textContent = cfg.card_size + 'px';
-  }
+  // Panel, ana çubukta seçili güncel boyutu göstersin (yoksa config'teki)
+  const curSize = savedCardSize() || cfg.card_size;
+  if (curSize) setCardSize(curSize, false);
  
-  document.getElementById('settingsOverlay').classList.remove('hidden');
+  $('settingsOverlay').classList.remove('hidden');
 }
  
 function closeSettings() {
-  document.getElementById('settingsOverlay').classList.add('hidden');
+  $('settingsOverlay').classList.add('hidden');
 }
- 
+
+/** Kapat (X, Vazgeç, arka plan, Esc): kaydedilmemiş liste değişikliği varsa onay ister. */
+export async function requestCloseSettings() {
+  if ($('settingsOverlay').classList.contains('hidden')) return;
+  if (dirty && !await confirmDialog({
+    title: 'Değişiklikler atılsın mı?',
+    description: 'Klasör listelerinde kaydedilmemiş değişiklikler var.',
+    confirmText: 'Kapat ve at',
+    destructive: true,
+  })) return;
+  setDirty(false);
+  closeSettings();
+}
+
 function renderList(ulId, arr, kind) {
-  const ul = document.getElementById(ulId);
+  const ul = $(ulId);
   ul.innerHTML = '';
   if (!arr.length) {
     ul.innerHTML = '<li class="empty">Henüz eklenmedi.</li>';
     return;
   }
   arr.forEach((dir, i) => {
+    const missing = kind === 'watched' && state.unavailable.includes(dir);
     const li = document.createElement('li');
-    li.innerHTML = `<span>${esc(dir)}</span><button title="Kaldır">✕</button>`;
-    li.querySelector('button').addEventListener('click', () => {
+    li.innerHTML = `
+      <span class="dir-ic">${icon(missing ? 'hard-drive' : 'folder', { size: 15 })}</span>
+      <span class="dir-path" title="${esc(dir)}">${esc(dir)}</span>
+      ${missing ? `<span class="dir-badge" title="Klasör şu an okunamıyor (disk bağlı mı?)">${icon('circle-alert', { size: 12 })}Ulaşılamıyor</span>` : ''}
+      <button class="dir-rm" title="Listeden kaldır" aria-label="Listeden kaldır">${icon('trash-2', { size: 14 })}</button>`;
+    li.querySelector('.dir-rm').addEventListener('click', () => {
       arr.splice(i, 1);
+      setDirty(true);
       renderList(ulId, arr, kind);
     });
     ul.appendChild(li);
@@ -99,29 +121,28 @@ function renderList(ulId, arr, kind) {
 }
  
 function addDir(kind) {
-  const id  = kind === 'watched' ? 'newWatchedDir' : 'newExcludedDir';
-  const inp = document.getElementById(id);
+  const inp = $(kind === 'watched' ? 'newWatchedDir' : 'newExcludedDir');
   const val = inp.value.trim();
   if (!val) return;
-  if (kind === 'watched') cfg.watched_dirs.push(val);
-  else cfg.excluded_dirs.push(val);
-  renderList(
-    kind === 'watched' ? 'watchedList' : 'excludedList',
-    kind === 'watched' ? cfg.watched_dirs : cfg.excluded_dirs,
-    kind
-  );
+  const arr = kind === 'watched' ? cfg.watched_dirs : cfg.excluded_dirs;
+  const norm = d => d.replace(/\/+$/, '');
+  if (arr.some(d => norm(d) === norm(val))) { toast('Bu klasör zaten listede'); return; }
+  arr.push(val);
+  setDirty(true);
+  renderList(kind === 'watched' ? 'watchedList' : 'excludedList', arr, kind);
   inp.value = '';
 }
  
 async function saveSettings() {
-  const slider = document.getElementById('cardSizeSlider');
-  if (slider) cfg.card_size = parseInt(slider.value);
+  const slider = $('cardSizeSlider');
+  if (slider) cfg.card_size = parseInt(slider.value, 10);
  
   await api('/api/config', {
     method:  'POST',
     headers: { 'Content-Type': 'application/json' },
     body:    JSON.stringify(cfg),
   });
+  setDirty(false);
   closeSettings();
   toast('Ayarlar kaydedildi, yenileniyor…');
   if (slider) setCardSize(cfg.card_size);
@@ -229,8 +250,14 @@ function startProgressPolling() {
  
   progressTimer = setInterval(async () => {
     const s = await api('/api/thumb/progress');
-    if (info) info.textContent =
-      `${s.done} / ${s.total} tamamlandı${s.current ? ' — ' + s.current : ''}`;
+    if (info) {
+      if (!info.querySelector('[data-k="done"]')) {
+        info.innerHTML = '<span data-k="done"></span> / <span data-k="total"></span> tamamlandı<span data-k="cur"></span>';
+      }
+      flowInto(info.querySelector('[data-k="done"]'),  s.done);
+      flowInto(info.querySelector('[data-k="total"]'), s.total);
+      info.querySelector('[data-k="cur"]').textContent = s.current ? ' — ' + s.current : '';
+    }
     const pct  = s.total ? Math.round(s.done / s.total * 100) : 0;
     const fill = document.getElementById('thumbProgressFill');
     if (fill) fill.style.width = pct + '%';

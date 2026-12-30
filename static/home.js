@@ -1,143 +1,37 @@
 /* home.js — Ana sayfa: "kaldığın yerden devam" hero'su + yatay raflar
  *
- *  renderHome()  → verileri çekip ana sayfayı baştan çizer
- *  initHome()    → 'tree:loaded' olayını dinler (tree.js yayınlar)
+ *  renderHomePage() → ana sayfayı gösterir ve güncel verilerle baştan çizer (router çağırır)
+ *  initHome()       → favori değişince Favoriler rafını tazeler
  */
 
 import { state }                    from './state.js';
 import { api, thumbToUrl, esc }     from './utils.js';
 import { icon }                     from './icons.js';
 import { showHome }                 from './views.js';
-import { buildStackFor, topFolders }   from './tree.js';
-import { showFolder, showAllVideos } from './content.js';
-import { openPlayer }               from './player.js';
-import { destroyViewer }           from './gallery.js';
-import { isFavorite, toggleFavorite, onFilterChange } from './tags.js';
+import { topFolders }               from './tree.js';
+import { openPlayerFrom }           from './transition.js';
+import { destroyViewer }            from './gallery.js';
+import { onFilterChange }           from './tags.js';
+import { index, stripExt, videoCard, fmtLeft,
+         folderCard, allVideosCard } from './cards.js';
 
-const HERO_KEY = 'medyago.heroMin';
+const HERO_KEY = 'mediago.heroMin';
 let _token = 0;          // eşzamansız çizimlerde eski sonucu atmak için
 
 // ── Yardımcılar ───────────────────────────────────────────────────────────
 const $home = () => document.getElementById('home');
 
-function stripExt(name) { return name.replace(/\.[^.]+$/, ''); }
-
-function fmtDur(s) {
-  s = Math.max(0, Math.floor(s || 0));
-  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
-  return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}`
-           : `${m}:${String(x).padStart(2, '0')}`;
-}
-
-function fmtLeft(s) {
-  const m = Math.max(1, Math.round(s / 60));
-  if (m < 60) return `${m} dk kaldı`;
-  const h = Math.floor(m / 60), r = m % 60;
-  return r ? `${h} sa ${r} dk kaldı` : `${h} sa kaldı`;
-}
-
 function lsGet(k)    { try { return localStorage.getItem(k); } catch (_) { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); }     catch (_) {} }
 
-// Ağaç gezintisi (önbelleğe alınır; ağaç yenilenince sıfırlanır)
-let _idx = null;
-function index() {
-  if (_idx && _idx.tree === state.tree) return _idx;
-  const byPath = new Map(), allVideos = [];
-  const walk = n => {
-    for (const f of n.files || []) {
-      byPath.set(f.path, f);
-      if (f.type === 'video') allVideos.push(f);
-    }
-    (n.children || []).forEach(walk);
-  };
-  state.tree.forEach(walk);
-  _idx = { tree: state.tree, byPath, allVideos, vcount: new WeakMap() };
-  return _idx;
-}
-
-function videoCount(node) {
-  const m = index().vcount;
-  if (m.has(node)) return m.get(node);
-  let n = (node.files || []).filter(f => f.type === 'video').length;
-  (node.children || []).forEach(c => { n += videoCount(c); });
-  m.set(node, n);
-  return n;
-}
-
-// Klasör önizleme yığını için en çok `max` video görseli (derinlik öncelikli)
-function previewThumbs(node, max = 3, out = []) {
-  for (const f of node.files || []) {
-    if (out.length >= max) return out;
-    if (f.type === 'video' && f.thumb_jpg) out.push(f.thumb_jpg);
-  }
-  for (const c of node.children || []) {
-    if (out.length >= max) break;
-    previewThumbs(c, max, out);
-  }
-  return out;
-}
-
-// ── Kartlar ───────────────────────────────────────────────────────────────
-function videoCard(f, list, i) {
-  const el = document.createElement('div');
-  el.className = 'hcard';
-  const img = f.thumb_jpg
-    ? `<img src="${thumbToUrl(f.thumb_jpg)}" loading="lazy" draggable="false" alt=""/>`
-    : `<div class="hph">${icon('film', { size: 26 })}</div>`;
-  const prog = f.progress > 0 && f.progress < 0.95
-    ? `<div class="hpg"><i style="width:${(f.progress * 100).toFixed(1)}%"></i></div>` : '';
-  const dur = f.duration > 0 ? `<span class="htm">${fmtDur(f.duration)}</span>` : '';
-  el.innerHTML = `
-    <div class="hth">
-      ${img}
-      <button class="hfav${isFavorite(f.path) ? ' on' : ''}" title="Favori" aria-label="Favori">${icon('star', { size: 15, fill: isFavorite(f.path) })}</button>
-      ${dur}${prog}
-    </div>
-    <p title="${esc(f.name)}">${esc(stripExt(f.name))}</p>`;
-
-  const fav = el.querySelector('.hfav');
-  fav.addEventListener('click', async e => {
-    e.stopPropagation();
-    const on = await toggleFavorite(f.path);
-    if (on === null) return;
-    fav.classList.toggle('on', on);
-    fav.innerHTML = icon('star', { size: 15, fill: on });
-  });
-  el.querySelector('.hth').addEventListener('click', () => openPlayer(list, i));
-  return el;
-}
-
-function folderCard(node, label) {
-  const el = document.createElement('div');
-  el.className = 'hfold';
-  const thumbs = previewThumbs(node);
-  const stack = thumbs.length
-    ? thumbs.map(t => `<img src="${thumbToUrl(t)}" loading="lazy" draggable="false" alt=""/>`).join('')
-    : `<div class="hph">${icon('folder', { size: 28 })}</div>`;
-  const n = videoCount(node);
-  el.innerHTML = `
-    <div class="hstack">${stack}</div>
-    <div class="hmeta"><b title="${esc(label || node.name)}">${esc(label || node.name)}</b><span>${n} video</span></div>`;
-  el.addEventListener('click', () => showFolder(node, buildStackFor(node, state.tree) || [node]));
-  return el;
-}
-
-function allVideosCard() {
-  const el = document.createElement('div');
-  el.className = 'hfold all';
-  el.innerHTML = `
-    <div class="hstack">${icon('layers', { size: 30 })}</div>
-    <div class="hmeta"><b>Tüm videolar</b><span>${index().allVideos.length} video</span></div>`;
-  el.addEventListener('click', showAllVideos);
-  return el;
-}
 
 // ── Raf: sürükleme + oklar + kenar solması ────────────────────────────────
-function makeShelf(title, cards, emptyText) {
+function makeShelf(title, cards, emptyText, href) {
   const sec = document.createElement('section');
   sec.className = 'shelf';
-  sec.innerHTML = `<h2>${esc(title)}</h2>`;
+  sec.innerHTML = href
+    ? `<h2><a class="shelf-link" href="#${href}">${esc(title)} ${icon('chevron-right', { size: 16 })}</a></h2>`
+    : `<h2>${esc(title)}</h2>`;
 
   if (!cards.length) {
     const p = document.createElement('div');
@@ -248,7 +142,7 @@ function makeHero(items) {
     hero.classList.toggle('min');
     lsSet(HERO_KEY, hero.classList.contains('min') ? '1' : '0');
   });
-  hero.addEventListener('click', () => openPlayer(items, idx));
+  hero.addEventListener('click', () => openPlayerFrom(hero.querySelector('.hbg'), items, idx));
   return hero;
 }
 
@@ -294,7 +188,7 @@ function folderCards() {
 }
 
 // ── Ana çizim ─────────────────────────────────────────────────────────────
-export async function renderHome() {
+async function renderHome() {
   const root = $home();
   if (!root) return;
   const token = ++_token;
@@ -329,16 +223,16 @@ export async function renderHome() {
   if (hero) inner.appendChild(hero);
 
   if (recItems.length) {
-    inner.appendChild(makeShelf('Son izlenenler', recItems.map((f, i) => videoCard(f, recItems, i))));
+    inner.appendChild(makeShelf('Son izlenenler', recItems.map((f, i) => videoCard(f, recItems, i)), '', 'izlenenler'));
   }
   const favShelf = makeShelf('Favoriler', favItems.map((f, i) => videoCard(f, favItems, i)),
-                             'Henüz favori yok. Bir kartın üstündeki yıldıza tıklayın.');
+                             'Henüz favori yok. Bir kartın üstündeki yıldıza tıklayın.', 'favoriler');
   favShelf.id = 'shelfFav';
   inner.appendChild(favShelf);
   if (addItems.length) {
-    inner.appendChild(makeShelf('Son eklenenler', addItems.map((f, i) => videoCard(f, addItems, i))));
+    inner.appendChild(makeShelf('Son eklenenler', addItems.map((f, i) => videoCard(f, addItems, i)), '', 'yeni'));
   }
-  inner.appendChild(makeShelf('Klasörler', folderCards()));
+  inner.appendChild(makeShelf('Klasörler', folderCards(), '', 'klasorler'));
 }
 
 // Favori değişince yalnızca Favoriler rafını tazele (hero/kaydırma konumu bozulmasın)
@@ -350,7 +244,7 @@ async function refreshFavShelf() {
   const items = (favs.favorites || [])
     .map(p => byPath.get(p)).filter(f => f && f.type === 'video').slice(0, 24);
   const fresh = makeShelf('Favoriler', items.map((f, i) => videoCard(f, items, i)),
-                          'Henüz favori yok. Bir kartın üstündeki yıldıza tıklayın.');
+                          'Henüz favori yok. Bir kartın üstündeki yıldıza tıklayın.', 'favoriler');
   fresh.id = 'shelfFav';
   const x = old.querySelector('.row')?.scrollLeft || 0;
   old.replaceWith(fresh);
@@ -358,13 +252,10 @@ async function refreshFavShelf() {
   if (row) row.scrollLeft = x;
 }
 
-/** Ana sayfaya dön (logo, ileride dock "Ana sayfa"). Güncel veriyle yeniden çizer. */
-export function goHome() {
+/** Ana sayfayı göster ve güncel verilerle çiz (router çağırır; logo/dock "Ana sayfa" → go('')). */
+export function renderHomePage() {
   state.currentNode = null;
   state.navStack    = [];
-  const q = document.getElementById('searchInput');
-  if (q) q.value = '';
-  document.getElementById('breadcrumb').innerHTML = '';
   destroyViewer();
   showHome();
   renderHome();
@@ -373,7 +264,6 @@ export function goHome() {
 }
 
 export function initHome() {
-  showHome();
-  document.addEventListener('tree:loaded', () => renderHome());
+  // Favori değişince yalnızca Favoriler rafını tazele (hero/kaydırma konumu bozulmasın)
   onFilterChange(() => { if (document.getElementById('main').dataset.view !== 'view') refreshFavShelf(); });
 }

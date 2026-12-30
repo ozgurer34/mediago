@@ -1,11 +1,11 @@
-/* audio-player.js — medyago alt bar audio player
+/* audio-player.js — mediago alt bar audio player
    Bağımlılıklar: jsmediatags (CDN, global), /api/watch/position (backend)
 */
  
 import { api, toast, fmt_size } from './utils.js';
  
 // ── Sabitler ──────────────────────────────────────────────────────────────
-const PREFS_KEY   = 'medyago-audio-prefs';
+const PREFS_KEY   = 'mediago-audio-prefs';
 const SAVE_MS     = 5000;
 const RESUME_MIN  = 10;
  

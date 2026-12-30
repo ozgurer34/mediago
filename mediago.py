@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-medyago.py — Yerel Medya Galerisi
-Kullanım: python3 medyago.py
+mediago.py — Yerel Medya Galerisi
+Kullanım: python3 mediago.py
 """
  
-import os, json, time, hashlib, subprocess, threading, mimetypes, sqlite3
+import os, json, time, hashlib, subprocess, threading, mimetypes, sqlite3, platform, shutil
 from pathlib import Path
 from contextlib import contextmanager
 from flask import Flask, jsonify, send_file, request, send_from_directory, abort, Response
@@ -15,7 +15,7 @@ BASE_DIR    = Path(__file__).parent
 CONFIG_FILE = BASE_DIR / "config.json"
 CACHE_FILE  = BASE_DIR / "cache.json"
 STATIC_DIR    = BASE_DIR / "static"
-DB_FILE       = BASE_DIR / "medyago.db"
+DB_FILE       = BASE_DIR / "mediago.db"
  
 STATIC_DIR.mkdir(exist_ok=True)
  
@@ -66,6 +66,7 @@ gif_queue_lock = threading.Lock()
 # path → {"status": "running"|"done"|"error", "progress": 0-100, "output": str, "error": str}
 convert_jobs  = {}
 convert_lock  = threading.Lock()
+convert_procs = {}   # path → çalışan ffmpeg süreci (uygulama kapatılırken durdurmak için)
  
 # ════════════════════════════════════════════════════════════════════════
 # VERİTABANI
@@ -147,7 +148,7 @@ def init_db():
             ON file_tags(file_path)
         """)
  
-    print("[DB] medyago.db hazır.")
+    print("[DB] mediago.db hazır.")
  
  
 # ── Tag yardımcıları ──────────────────────────────────────────────────────
@@ -670,6 +671,8 @@ def _convert_video(video: Path) -> bool:
             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             text=True, bufsize=1
         )
+        with convert_lock:
+            convert_procs[str(video)] = process
  
         for line in process.stdout:
             line = line.strip()
@@ -682,6 +685,8 @@ def _convert_video(video: Path) -> bool:
                     pass
  
         process.wait()
+        with convert_lock:
+            convert_procs.pop(str(video), None)
  
         # concat temp dosyasını temizle
         concat_tmp = video.parent / f".concat_{video.stem}.txt"
@@ -1384,6 +1389,124 @@ def api_watch_recent():
     return jsonify({"ok": True, "items": items})
  
  
+_dur_cache = {}   # vtt_yolu -> (mtime, saniye)
+
+def _vtt_duration(vtt_path):
+    """Önizleme VTT'sinin son kesit bitişi = video süresi (ffprobe gerekmez)."""
+    try:
+        mt = os.path.getmtime(vtt_path)
+        hit = _dur_cache.get(vtt_path)
+        if hit and hit[0] == mt:
+            return hit[1]
+        with open(vtt_path, "rb") as f:
+            f.seek(0, os.SEEK_END)
+            f.seek(max(0, f.tell() - 600))
+            tail = f.read().decode("utf-8", "ignore")
+        import re
+        ends = re.findall(r"-->\s*(\d+):(\d{2}):(\d{2}(?:\.\d+)?)", tail)
+        if not ends:
+            return 0
+        h, m, sec = ends[-1]
+        dur = int(h) * 3600 + int(m) * 60 + float(sec)
+        _dur_cache[vtt_path] = (mt, dur)
+        return dur
+    except OSError:
+        return 0
+
+
+# ── Dosya yöneticisinde göster ───────────────────────────────────────────────
+def _reveal_commands(path, is_dir):
+    """Dosya/klasörü sistemin dosya yöneticisinde gösterecek komut adayları (sırayla denenir).
+    Her aday: (komut_listesi, bekle). bekle=True → bitmesini bekle ve çıkış kodunu denetle."""
+    system = platform.system()
+    p = str(path)
+    if system == "Darwin":
+        return [(["open", p] if is_dir else ["open", "-R", p], False)]
+    if system == "Windows":
+        return [(["explorer", p] if is_dir else ["explorer", "/select,", p], False)]
+    cmds = []
+    # freedesktop standardı: Dolphin, Nautilus, Nemo, Thunar vb. hepsi destekler; dosyayı seçili açar
+    if shutil.which("dbus-send"):
+        method = "ShowFolders" if is_dir else "ShowItems"
+        cmds.append(([
+            "dbus-send", "--session", "--print-reply",
+            "--dest=org.freedesktop.FileManager1", "/org/freedesktop/FileManager1",
+            f"org.freedesktop.FileManager1.{method}",
+            f"array:string:{Path(p).as_uri()}", "string:mediago",
+        ], True))
+    if not is_dir:
+        if shutil.which("dolphin"):  cmds.append((["dolphin", "--select", p], False))
+        if shutil.which("nautilus"): cmds.append((["nautilus", "--select", p], False))
+    cmds.append((["xdg-open", p if is_dir else str(Path(p).parent)], False))
+    return cmds
+
+
+def _run_reveal(path, is_dir):
+    """(ok, hata_metni). Ağ yok, kabuk yok: komut listesi doğrudan çalıştırılır."""
+    last_err = "Dosya yöneticisi bulunamadı"
+    for cmd, wait in _reveal_commands(path, is_dir):
+        try:
+            if wait:
+                try:
+                    r = subprocess.run(cmd, capture_output=True, timeout=8)
+                except subprocess.TimeoutExpired:
+                    return True, ""        # D-Bus ile yöneticisi başlatılıyor olabilir
+                if r.returncode == 0:
+                    return True, ""
+                last_err = (r.stderr or b"").decode("utf-8", "ignore").strip()[:200] or "D-Bus çağrısı başarısız"
+            else:
+                subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                 stderr=subprocess.DEVNULL, start_new_session=True)
+                return True, ""
+        except FileNotFoundError:
+            last_err = f"{cmd[0]} bulunamadı"
+        except OSError as e:
+            last_err = str(e)
+    return False, last_err
+
+
+@app.route("/api/reveal", methods=["POST"])
+def api_reveal():
+    """İzlenen klasörlerdeki bir dosyayı/klasörü dosya yöneticisinde göster.
+    Dosya → klasörü açılır ve dosya seçilir; klasör → klasörün kendisi açılır.
+    Güvenlik: yalnızca JSON (çapraz site formları engellenir), yalnızca yerel Host,
+    yalnızca izlenen (ve hariç tutulmayan) klasörlerin altındaki mevcut yollar."""
+    host = (request.host or "").rsplit(":", 1)[0].strip("[]")
+    if host not in ("localhost", "127.0.0.1", "::1"):
+        return jsonify({"ok": False, "error": "Yalnızca yerel erişim"}), 403
+    if not request.is_json:
+        return jsonify({"ok": False, "error": "JSON gerekli"}), 415
+    raw = (request.get_json(silent=True) or {}).get("path")
+    if not isinstance(raw, str) or not os.path.isabs(raw):
+        return jsonify({"ok": False, "error": "Geçersiz yol"}), 400
+    path = Path(os.path.normpath(raw))
+    if not _is_visible_path(path):
+        return jsonify({"ok": False, "error": "Bu yol izlenen klasörlerde değil"}), 403
+    if not path.exists():
+        return jsonify({"ok": False, "error": "Dosya bulunamadı (disk bağlı mı?)"}), 404
+    ok, err = _run_reveal(path, path.is_dir())
+    if not ok:
+        return jsonify({"ok": False, "error": err}), 500
+    return jsonify({"ok": True})
+
+
+@app.route("/api/durations", methods=["GET"])
+def api_durations():
+    """{path: saniye} — önizlemesi (VTT) olan tüm videolar. 'Süreye göre' sıralama ve süre rozeti için."""
+    out = {}
+    def walk(n):
+        for f in n.get("files", []):
+            if f.get("type") == "video" and f.get("thumb_vtt"):
+                d = _vtt_duration(f["thumb_vtt"])
+                if d > 0:
+                    out[f["path"]] = round(d, 1)
+        for c in n.get("children", []):
+            walk(c)
+    for n in get_tree_cached():
+        walk(n)
+    return jsonify({"ok": True, "durations": out})
+
+
 @app.route("/api/recent/added", methods=["GET"])
 def api_recent_added():
     """
@@ -1474,6 +1597,41 @@ def api_markers_delete():
  
  
 # ════════════════════════════════════════════════════════════════════════
+# KAPATMA
+# ════════════════════════════════════════════════════════════════════════
+
+def _stop_server():
+    """Yarım kalan dönüşümleri durdurup yarım çıktıyı siler, sonra süreci sonlandırır."""
+    with convert_lock:
+        running = list(convert_procs.items())
+    for path, proc in running:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait()
+            _convert_output_path(Path(path)).unlink(missing_ok=True)
+    os._exit(0)
+
+
+@app.route("/api/shutdown", methods=["POST"])
+def api_shutdown():
+    """Arayüzdeki "Kapat" düğmesi. Body: { "force": bool }
+    Güvenlik: yalnızca JSON ve yerel Host (başka siteler uygulamayı kapatamasın)."""
+    host = (request.host or "").rsplit(":", 1)[0].strip("[]")
+    if host not in ("localhost", "127.0.0.1", "::1"):
+        return jsonify({"ok": False, "error": "Yalnızca yerel erişim"}), 403
+    if not request.is_json:
+        return jsonify({"ok": False, "error": "JSON gerekli"}), 415
+    with convert_lock:
+        busy = any(j["status"] == "running" for j in convert_jobs.values())
+    with gif_queue_lock:
+        busy = busy or gif_queue_state["running"]
+    if busy and not (request.get_json(silent=True) or {}).get("force"):
+        return jsonify({"ok": False, "busy": True}), 409
+    threading.Timer(0.5, _stop_server).start()     # önce yanıt gitsin
+    return jsonify({"ok": True})
+
+
+# ════════════════════════════════════════════════════════════════════════
 # BAŞLAT
 # ════════════════════════════════════════════════════════════════════════
  
@@ -1483,13 +1641,15 @@ if __name__ == "__main__":
     port = cfg.get("port", 8090)
     print(f"""
 ╔══════════════════════════════════════════╗
-║          medyago.py başlatıldı           ║
+║          mediago.py başlatıldı           ║
 ║  Tarayıcıda aç: http://localhost:{port}    ║
 ║  Durdurmak için: Ctrl+C                  ║
 ╚══════════════════════════════════════════╝
 """)
     if not cfg.get("watched_dirs"):
         print("⚠  Henüz izlenen klasör yok.\n   Ayarlar sayfasından klasör ekleyin.\n")
-    import webbrowser
-    threading.Timer(1.0, lambda: webbrowser.open(f"http://localhost:{port}")).start()
+    # Menü kısayolu tarayıcıyı kendisi açar; iki pencere açılmasın diye bunu atlatır.
+    if not os.environ.get("MEDIAGO_NO_BROWSER"):
+        import webbrowser
+        threading.Timer(1.0, lambda: webbrowser.open(f"http://localhost:{port}")).start()
     app.run(host="127.0.0.1", port=port, debug=False, threaded=True)

@@ -5,19 +5,20 @@
  */
 
 import { icon }                                from './icons.js';
-import { goHome }                              from './home.js';
-import { showFolders, showFavorites,
-         showFilters }                         from './content.js';
+import { go }                                  from './router.js';
 import { openPalette }                         from './palette.js';
+import { quitApp }                             from './quit.js';
 
 const ITEMS = [
-  { id: 'home',      label: 'Ana sayfa', ic: 'house',    run: goHome },
-  { id: 'folders',   label: 'Klasörler', ic: 'folder',   run: showFolders },
+  { id: 'home',      label: 'Ana sayfa', ic: 'house',    run: () => go('') },
+  { id: 'folders',   label: 'Klasörler', ic: 'folder',   run: () => go('klasorler') },
   { id: 'search',    label: 'Ara',       ic: 'search',   run: openPalette, title: 'Ara (Ctrl+K)' },
-  { id: 'favorites', label: 'Favoriler', ic: 'star',     run: showFavorites },
+  { id: 'favorites', label: 'Favoriler', ic: 'star',     run: () => go('favoriler') },
   'sep',
-  { id: 'tags',      label: 'Etiketler', ic: 'tag',      run: showFilters },
+  { id: 'stats',     label: 'Özet',      ic: 'layers',   run: () => go('karsilama'), title: 'Açılış sayfası (istatistikler)' },
+  { id: 'tags',      label: 'Etiketler', ic: 'tag',      run: () => go('etiketler') },
   { id: 'settings',  label: 'Ayarlar',   ic: 'settings', run: null, domId: 'btnSettings' },
+  { id: 'quit',      label: 'Kapat',     ic: 'power',    run: quitApp, title: 'mediago\'yu kapat' },
 ];
 
 export function initDock() {
@@ -46,7 +47,7 @@ export function initDock() {
 
   // Açık sayfaya göre vurgu (views.js data-view / data-page yazar)
   const main = document.getElementById('main');
-  const PAGE_TO_ID = { folder: 'folders', folders: 'folders', favorites: 'favorites', tags: 'tags' };
+  const PAGE_TO_ID = { folder: 'folders', klasorler: 'folders', favoriler: 'favorites', etiketler: 'tags' };
   const mark = () => {
     const id = main.dataset.view === 'home' ? 'home' : (PAGE_TO_ID[main.dataset.page] || '');
     btns.forEach(b => b.classList.toggle('active', b.dataset.id === id));

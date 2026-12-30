@@ -1,3 +1,5 @@
+/* static/css/panels.css — Katman (overlay) ve Ayarlar paneli (shadcn "dialog + form bölümleri") */
+
 /* ── Overlay ─────────────────────────────────────────────────────────────── */
 .overlay {
   position: fixed; inset: 0;
@@ -8,84 +10,199 @@
 }
 .overlay.hidden { display: none; }
 
-#settingsOverlay { background: rgba(0,0,0,0.75); backdrop-filter: blur(6px); }
+#settingsOverlay { background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(6px); animation: panelBackdropIn 0.15s ease; }
+@keyframes panelBackdropIn { from { opacity: 0; } to { opacity: 1; } }
 
-/* ── Ayarlar Paneli ──────────────────────────────────────────────────────── */
+/* ── Panel: sabit başlık + kayan gövde + sabit altbilgi ──────────────────── */
 .panel {
-  background: var(--bg2);
+  background: var(--card);
   border: 1px solid var(--border);
   border-radius: 14px;
-  width: min(560px, 92vw);
-  max-height: 85vh;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+  width: min(640px, 94vw);
+  max-height: min(86vh, 820px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  animation: panelIn 0.18s ease;
 }
+@keyframes panelIn { from { opacity: 0; transform: translateY(8px) scale(0.985); } to { opacity: 1; transform: none; } }
 
 .panel-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
   padding: 20px 24px 16px;
   border-bottom: 1px solid var(--border);
 }
-.panel-header h2 { font-size: 18px; font-weight: 800; }
+.panel-header h2 { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+.panel-header p  { font-size: 13px; color: var(--text3); margin-top: 3px; }
 
-.panel > section {
-  padding: 18px 24px;
-  border-bottom: 1px solid var(--border);
+.panel-body {
+  flex: 1; min-height: 0;
   overflow-y: auto;
+  scrollbar-width: thin; scrollbar-color: var(--border) transparent;
 }
-.panel > section h3 {
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--text3);
-  margin-bottom: 12px;
+.panel-body > section { padding: 22px 24px; border-bottom: 1px solid var(--border); }
+.panel-body > section:last-child { border-bottom: 0; }
+
+.sec-head { margin-bottom: 14px; }
+.sec-head h3 { font-size: 14px; font-weight: 600; letter-spacing: -0.005em; color: var(--text); }
+.sec-head p  { font-size: 12.5px; color: var(--text3); margin-top: 3px; line-height: 1.45; }
+.sec-head code, .item-text code {
+  font-family: var(--font-mono); font-size: 11.5px;
+  background: var(--bg4); padding: 1px 5px; border-radius: 4px; color: var(--text2);
 }
+
+.panel-footer {
+  display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--border);
+  background: var(--bg2);
+}
+.panel-footer .dirty {
+  margin-right: auto; font-size: 12px; color: var(--text2);
+  display: inline-flex; align-items: center; gap: 7px;
+}
+.panel-footer .dirty::before {
+  content: ''; width: 7px; height: 7px; border-radius: 50%; background: #facc15;
+}
+.panel-footer .dirty[hidden] { display: none; }
+
+/* ── Düğme varyantları (panelde kullanılanlar) ───────────────────────────── */
+.btn-outline {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  height: 34px; padding: 0 14px;
+  background: transparent; color: var(--text);
+  border: 1px solid var(--border); border-radius: 8px;
+  font: 500 13px var(--font-main);
+  cursor: pointer; white-space: nowrap;
+  transition: background var(--transition), border-color var(--transition);
+}
+.btn-outline:hover { background: var(--bg4); border-color: #3f3f46; }
+.btn-ghost-text {
+  height: 34px; padding: 0 12px;
+  background: transparent; color: var(--text2);
+  border: 0; border-radius: 8px;
+  font: 500 13px var(--font-main); cursor: pointer;
+  transition: background var(--transition), color var(--transition);
+}
+.btn-ghost-text:hover { background: var(--bg4); color: var(--text); }
+.panel .btn-danger { display: inline-flex; align-items: center; gap: 7px; height: 34px; }
+.panel button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.btn-close { flex-shrink: 0; }
+
+/* ── Klasör listeleri ────────────────────────────────────────────────────── */
+.sub + .sub { margin-top: 18px; }
+.sub-title { font-size: 12px; font-weight: 500; color: var(--text2); margin-bottom: 8px; }
 
 .panel ul {
   list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  display: flex; flex-direction: column; gap: 6px;
   margin-bottom: 10px;
 }
 .panel ul li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  display: flex; align-items: center; gap: 10px;
+  min-height: 38px;
   background: var(--bg3);
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 8px 12px;
+  padding: 0 6px 0 11px;
+  font-size: 12px; color: var(--text2);
+}
+.panel ul li.empty { color: var(--text3); border-style: dashed; background: transparent; padding: 9px 12px; }
+.dir-ic { display: grid; place-items: center; color: var(--text3); flex-shrink: 0; }
+.dir-path {
+  flex: 1; min-width: 0;
   font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--text2);
-  word-break: break-all;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.panel ul li span { flex: 1; }
-.panel ul li button {
-  background: none;
-  border: none;
-  color: var(--danger);
-  cursor: pointer;
-  font-size: 14px;
-  padding: 0 2px;
-  flex-shrink: 0;
+.dir-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 20px; padding: 0 8px; flex-shrink: 0;
+  border-radius: 999px;
+  font-size: 11px; font-weight: 500; color: #f87171;
+  background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.3);
 }
-.panel ul li.empty { color: var(--text3); font-style: italic; }
+.dir-rm {
+  display: grid; place-items: center; flex-shrink: 0;
+  width: 28px; height: 28px; padding: 0;
+  background: transparent; border: 0; border-radius: 6px;
+  color: var(--text3); cursor: pointer;
+  transition: background var(--transition), color var(--transition);
+}
+.dir-rm:hover { background: rgba(239, 68, 68, 0.14); color: #f87171; }
 
-.panel-footer {
-  padding: 16px 24px;
-  display: flex;
-  justify-content: flex-end;
+/* ── Kart boyutu (segmentli) ─────────────────────────────────────────────── */
+.size-control-row { display: flex; flex-direction: column; gap: 14px; }
+.size-presets.seg {
+  display: inline-flex; align-self: flex-start; gap: 2px; padding: 2px;
+  background: var(--bg3); border: 1px solid var(--border); border-radius: 8px;
 }
+.size-presets.seg .size-preset {
+  height: 28px; padding: 0 14px;
+  background: transparent; color: var(--text2);
+  border: 0; border-radius: 6px;
+  font: 500 12.5px var(--font-main); cursor: pointer;
+  transition: background var(--transition), color var(--transition);
+}
+.size-presets.seg .size-preset:hover { color: var(--text); }
+.size-presets.seg .size-preset.active { background: var(--bg4); color: var(--text); }
 
-/* Ayarlar içi boyut kontrolü */
-.size-control-row { display: flex; flex-direction: column; gap: 10px; }
-.slider-row { display: flex; align-items: center; gap: 10px; }
+.slider-row { display: flex; align-items: center; gap: 12px; }
 .slider-row input[type="range"] {
-  flex: 1; accent-color: var(--accent); cursor: pointer;
+  -webkit-appearance: none; appearance: none;
+  flex: 1; height: 16px; margin: 0; background: transparent; cursor: pointer;
 }
+.slider-row input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 999px; background: var(--bg4); }
+.slider-row input[type="range"]::-moz-range-track              { height: 4px; border-radius: 999px; background: var(--bg4); }
+.slider-row input[type="range"]::-moz-range-progress           { height: 4px; border-radius: 999px; background: var(--text2); }
+.slider-row input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 14px; height: 14px; margin-top: -5px; border-radius: 50%;
+  background: var(--foreground); border: 2px solid var(--card); box-shadow: 0 0 0 1px var(--border);
+}
+.slider-row input[type="range"]::-moz-range-thumb {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--foreground); border: 2px solid var(--card); box-shadow: 0 0 0 1px var(--border);
+}
+.slider-row input[type="range"]:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; border-radius: 4px; }
+#cardSizeValue { min-width: 44px; text-align: right; font-size: 12px; color: var(--text2); font-variant-numeric: tabular-nums; }
+
+/* ── İşlem satırları (başlık + açıklama + düğme) ─────────────────────────── */
+.item-list { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.item {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 12px 14px;
+}
+.item + .item { border-top: 1px solid var(--border); }
+.item-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.item-text b    { font-size: 13px; font-weight: 500; color: var(--text); }
+.item-text span { font-size: 12px; color: var(--text3); line-height: 1.4; }
+
+/* İlerleme çubuğu */
+.progress-wrap { margin-top: 14px; }
+.progress-info { font-size: 12px; color: var(--text2); margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+.progress-bar { height: 6px; background: var(--bg4); border-radius: 999px; overflow: hidden; }
+.progress-fill { height: 100%; width: 0; background: var(--foreground); border-radius: 999px; transition: width 0.4s ease; }
+
+/* Tehlikeli bölge */
+.danger-zone .item-list { border-color: rgba(239, 68, 68, 0.3); }
+.danger-zone .item + .item { border-top-color: rgba(239, 68, 68, 0.2); }
+.danger-zone .sec-head h3 { color: #f87171; }
+
+/* ── Anahtar (switch) ────────────────────────────────────────────────────── */
+.switch { position: relative; display: inline-block; width: 38px; height: 22px; flex-shrink: 0; }
+.switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
+.switch-track {
+  position: absolute; inset: 0; border-radius: 999px;
+  background: var(--bg4); border: 1px solid var(--border);
+  transition: background var(--transition), border-color var(--transition);
+}
+.switch-track::after {
+  content: ''; position: absolute; top: 2px; left: 2px;
+  width: 16px; height: 16px; border-radius: 50%;
+  background: var(--text2);
+  transition: transform 0.15s ease, background var(--transition);
+}
+.switch input:checked + .switch-track { background: var(--primary); border-color: var(--primary); }
+.switch input:checked + .switch-track::after { transform: translateX(16px); background: var(--primary-foreground); }
+.switch input:focus-visible + .switch-track { outline: 2px solid var(--ring); outline-offset: 2px; }

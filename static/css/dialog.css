@@ -68,3 +68,8 @@
   .ui-dialog[open], .ui-dialog[open]::backdrop,
   .ui-dialog[data-closing], .ui-dialog[data-closing]::backdrop { animation: none; }
 }
+
+/* "mediago kapatıldı" ekranı (quit.js) */
+.quit-screen { text-align: center; padding: 28px; margin: auto; }
+.quit-screen p { margin-top: 8px; color: var(--text2); font-size: 13px; }
+.quit-screen::backdrop { background: var(--bg); }

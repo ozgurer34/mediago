@@ -13,6 +13,7 @@ main#main {
 #view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #main[data-view="home"] #view { display: none; }
 #main[data-view="view"] #home { display: none; }
+#main[data-view="welcome"] :is(#home, #view) { display: none; }
 
 /* ── Breadcrumb ──────────────────────────────────────────────────────────── */
 #breadcrumb {
@@ -67,7 +68,6 @@ main#main {
 }
 .welcome h1 { font-size: 30px; font-weight: 600; letter-spacing: -0.025em; }
 .welcome p  { color: var(--text2); font-size: 14px; }
-.welcome-hint { font-size: 13px; color: var(--text3); }
 
 /* ── Bölüm Başlığı ───────────────────────────────────────────────────────── */
 .section-header {
@@ -94,24 +94,53 @@ main#main {
   padding: 1px 8px;
 }
 
-/* ── Kart boyutu kontrol barı ────────────────────────────────────────────── */
+/* ── Kart boyutu çubuğu: segmentli ön ayarlar + kaydırıcı ─────────────────── */
 #cardSizeBar {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 28px 0;
   justify-content: flex-end;
+  gap: 12px;
+  padding: 10px 28px 0;
 }
+#cardSizeBar .size-presets {
+  display: inline-flex; gap: 2px; padding: 2px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+#cardSizeBar .size-preset {
+  width: 30px; height: 26px; padding: 0;
+  display: grid; place-items: center;
+  background: transparent; border: 0; border-radius: 6px;
+  color: var(--text3); cursor: pointer;
+  transition: background var(--transition), color var(--transition);
+}
+#cardSizeBar .size-preset:hover  { color: var(--text); }
+#cardSizeBar .size-preset.active { background: var(--bg4); color: var(--text); }
+#cardSizeBar .size-preset:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+
 #cardSizeBar input[type="range"] {
-  width: 120px;
-  accent-color: var(--primary);
-  cursor: pointer;
+  -webkit-appearance: none; appearance: none;
+  width: 120px; height: 16px; margin: 0;
+  background: transparent; cursor: pointer;
 }
-#cardSizeBar #cardSizeValue {
-  font-family: var(--font-main);
+#cardSizeBar input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 999px; background: var(--bg4); }
+#cardSizeBar input[type="range"]::-moz-range-track              { height: 4px; border-radius: 999px; background: var(--bg4); }
+#cardSizeBar input[type="range"]::-moz-range-progress           { height: 4px; border-radius: 999px; background: var(--text2); }
+#cardSizeBar input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 14px; height: 14px; margin-top: -5px;
+  border-radius: 50%; background: var(--foreground);
+  border: 2px solid var(--bg); box-shadow: 0 0 0 1px var(--border);
+}
+#cardSizeBar input[type="range"]::-moz-range-thumb {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--foreground); border: 2px solid var(--bg); box-shadow: 0 0 0 1px var(--border);
+}
+#cardSizeBar input[type="range"]:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; border-radius: 4px; }
+#cardSizeBar #mainCardSizeValue {
   font-variant-numeric: tabular-nums;
   font-size: 12px;
   color: var(--text2);
   min-width: 40px;
 }
-.size-presets { display: flex; gap: 4px; }

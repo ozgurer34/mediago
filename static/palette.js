@@ -7,12 +7,9 @@
 import { state }                      from './state.js';
 import { api, esc }                   from './utils.js';
 import { icon }                       from './icons.js';
-import { buildStackFor }              from './tree.js';
-import { showFolder, showAllVideos,
-         showFolders, showFavorites,
-         showFilters }                from './content.js';
-import { goHome }                     from './home.js';
+import { go, slugFor }                from './router.js';
 import { openPlayer }                 from './player.js';
+import { quitApp }                    from './quit.js';
 
 let dlg, input, list, active = 0, rows = [], recent = [], _idx = null, closing = false;
 
@@ -59,11 +56,15 @@ function countVideos(n) {
 
 // ── Koleksiyonlar (dock ile aynı hedefler) ───────────────────────────────
 const COLLECTIONS = [
-  { label: 'Ana sayfa',      ic: 'house',  run: () => goHome() },
-  { label: 'Favoriler',      ic: 'star',   run: () => showFavorites() },
-  { label: 'Tüm videolar',   ic: 'layers', run: () => showAllVideos() },
-  { label: 'Klasörler',      ic: 'folder', run: () => showFolders() },
-  { label: 'Etiketler',      ic: 'tag',    run: () => showFilters() },
+  { label: 'Ana sayfa',      ic: 'house',  run: () => go('') },
+  { label: 'Son izlenenler', ic: 'film',   run: () => go('izlenenler') },
+  { label: 'Son eklenenler', ic: 'film',   run: () => go('yeni') },
+  { label: 'Favoriler',      ic: 'star',   run: () => go('favoriler') },
+  { label: 'Tüm videolar',   ic: 'layers', run: () => go('tum') },
+  { label: 'Klasörler',      ic: 'folder', run: () => go('klasorler') },
+  { label: 'Etiketler',      ic: 'tag',    run: () => go('etiketler') },
+  { label: 'Karşılama sayfası', ic: 'sparkles', run: () => go('karsilama') },
+  { label: "mediago'yu kapat", ic: 'power', run: () => quitApp() },
   { label: 'Ayarlar',        ic: 'settings', run: () => document.getElementById('btnSettings')?.click() },
 ];
 
@@ -94,7 +95,7 @@ function compute(q) {
     .sort((a, b) => b.s - a.s).slice(0, 5);
   if (fm.length) sections.push({ title: 'Klasörler', items: fm.map(({ f }) => ({
     ic: 'folder', title: f.node.name, hint: `${countVideos(f.node)} video`,
-    run: () => showFolder(f.node, buildStackFor(f.node, state.tree) || [f.node]) })) });
+    run: () => go(slugFor(f.node)) })) });
 
   const vm = videos.map(v => ({ v, s: score(v.fold, tokens) })).filter(x => x.s >= 0)
     .sort((a, b) => b.s - a.s).slice(0, 8);

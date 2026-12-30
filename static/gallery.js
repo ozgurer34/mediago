@@ -1,6 +1,7 @@
 /* gallery.js — Viewer.js ile resim galerisi (zoom, pan, tam ekran, önceki/sonraki) */
  
 import { esc, fmt_size, fmt_date, ext_label } from './utils.js';
+import { revealButton }                        from './reveal.js';
  
 let viewerInstance = null;
  
@@ -12,7 +13,7 @@ export function renderImageSection(container, images) {
   header.className = 'section-header';
   header.innerHTML = `
     <span class="section-title">Görseller</span>
-    <span class="section-count">${images.length}</span>`;
+    <span class="section-count" data-count="${images.length}">${images.length}</span>`;
   sec.appendChild(header);
  
   const grid = document.createElement('div');
@@ -107,7 +108,6 @@ function makeImageCard(f) {
   card.className = 'media-card';
  
   card.innerHTML = `
-    <span class="media-badge badge-image">${ext_label(f)}</span>
     <div class="media-thumb">
       <img src="/media?path=${encodeURIComponent(f.path)}"
            loading="lazy" alt="${esc(f.name)}"/>
@@ -115,11 +115,13 @@ function makeImageCard(f) {
     <div class="media-info">
       <div class="media-name" title="${esc(f.name)}">${esc(f.name)}</div>
       <div class="media-meta">
+        <span class="media-badge badge-image">${ext_label(f)}</span>
         <span>${fmt_size(f.size)}</span>
         <span>${fmt_date(f.mtime)}</span>
       </div>
     </div>`;
  
+  card.querySelector('.media-thumb').appendChild(revealButton(f.path, { cls: 'hreveal bl' }));
   return card;
 }
  

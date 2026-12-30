@@ -8,6 +8,7 @@
  */
 
 import { api, esc, toast } from './utils.js';
+import { icon }            from './icons.js';
 
 // ── Uygulama geneli cache ─────────────────────────────────────────────────
 let _allTags    = [];   // [ {id, name, color}, ... ]
@@ -43,47 +44,36 @@ async function _loadFavorites() {
 }
 
 // ═════════════════════════════════════════════════════════════════════════
-// KART EKSTRALARı (tag chip'leri + favori butonu)
+// KART EKSTRALARI (favori düğmesi + etiket çipleri + etiket ekle)
 // ═════════════════════════════════════════════════════════════════════════
 
 export function renderCardExtras(card, f) {
-  // ── Favori butonu ──
+  // ── Favori düğmesi ──
   const favBtn = document.createElement('button');
-  favBtn.className = 'card-fav-btn' + (_favorites.has(f.path) ? ' active' : '');
+  favBtn.className = 'card-fav-btn';
   favBtn.title     = 'Favorilere ekle / çıkar';
-  favBtn.innerHTML = '★';
+  const paintFav = () => {
+    const on = _favorites.has(f.path);
+    favBtn.classList.toggle('active', on);
+    favBtn.innerHTML = icon('star', { size: 14, fill: on });
+  };
+  paintFav();
   favBtn.addEventListener('click', async e => {
     e.stopPropagation();
-    const res = await api('/api/favorite', {
-      method:  'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body:    JSON.stringify({ file_path: f.path }),
-    });
-    if (!res.ok) return;
-    if (res.favorited) {
-      _favorites.add(f.path);
-      favBtn.classList.add('active');
-      toast('Favorilere eklendi ★');
-    } else {
-      _favorites.delete(f.path);
-      favBtn.classList.remove('active');
-      toast('Favorilerden çıkarıldı');
-    }
-    _notifyFilterChange();
+    const on = await toggleFavorite(f.path);   // toast + filtre bildirimi orada
+    if (on !== null) paintFav();
   });
   card.appendChild(favBtn);
 
-  // ── Tag alanı ──
+  // ── Etiket alanı ──
   const tagArea = document.createElement('div');
   tagArea.className = 'card-tag-area';
   card.appendChild(tagArea);
 
-  // Cachedeki tag'leri hemen göster, sonra API'den güncelle
   const cached = _fileTags.get(f.path);
   if (cached) {
     _renderTagChips(tagArea, cached, f);
   } else {
-    // İlk yükleme — API'den çek
     api(`/api/media/tags?path=${encodeURIComponent(f.path)}`).then(res => {
       if (!res.ok) return;
       _fileTags.set(f.path, res.tags);
@@ -91,11 +81,11 @@ export function renderCardExtras(card, f) {
     }).catch(() => {});
   }
 
-  // ── Tag ekle butonu ──
+  // ── Etiket ekle ──
   const addTagBtn = document.createElement('button');
-  addTagBtn.className = 'card-tag-add btn-ghost-sm';
-  addTagBtn.title     = 'Tag ekle';
-  addTagBtn.innerHTML = '＋';
+  addTagBtn.className = 'card-tag-add';
+  addTagBtn.title     = 'Etiket ekle';
+  addTagBtn.innerHTML = icon('tag', { size: 13 });
   addTagBtn.addEventListener('click', e => {
     e.stopPropagation();
     _openTagPopup(addTagBtn, f.path, tagArea, f);
@@ -103,17 +93,16 @@ export function renderCardExtras(card, f) {
   card.appendChild(addTagBtn);
 }
 
-// ── Tag chip'lerini render et ─────────────────────────────────────────────
-
+// ── Etiket çiplerini çiz (nokta + ad + hover'da ×) ───────────────────────
 function _renderTagChips(tagArea, tags, f) {
   tagArea.innerHTML = '';
   tags.forEach(t => {
     const chip = document.createElement('span');
-    chip.className   = 'tag-chip';
+    chip.className = 'tag-chip';
+    chip.title     = 'Etiketi kaldır';
     chip.style.setProperty('--tag-color', t.color);
-    chip.textContent = t.name;
+    chip.innerHTML = `<i class="tag-dot"></i><span>${esc(t.name)}</span>${icon('x', { size: 11, cls: 'tag-x' })}`;
 
-    // Chip'e tıklayınca tag'i kaldır
     chip.addEventListener('click', async e => {
       e.stopPropagation();
       const res = await api('/api/tags/remove', {
@@ -126,200 +115,181 @@ function _renderTagChips(tagArea, tags, f) {
       _renderTagChips(tagArea, res.file_tags, f);
       _notifyFilterChange();
     });
-
     tagArea.appendChild(chip);
   });
 }
 
 // ═════════════════════════════════════════════════════════════════════════
-// TAG POPUP (tag ekle / yeni tag oluştur)
+// ETİKET POPUP'I (etiket seç / yeni etiket oluştur)
 // ═════════════════════════════════════════════════════════════════════════
 
 let _activePopup = null;
+let _popupAnchor = null;
+
+function _closePopup() {
+  if (!_activePopup) return;
+  _activePopup.remove();
+  _activePopup = null;
+  _popupAnchor = null;
+  document.removeEventListener('click',   _popupOutside, true);
+  document.removeEventListener('keydown', _popupKey,     true);
+  document.removeEventListener('scroll',  _closePopup,   true);
+  window.removeEventListener('resize',    _closePopup);
+}
+function _popupOutside(e) {
+  if (_activePopup && !_activePopup.contains(e.target) && !_popupAnchor.contains(e.target)) _closePopup();
+}
+function _popupKey(e) {
+  if (e.key === 'Escape') { e.stopPropagation(); _closePopup(); }
+}
 
 function _openTagPopup(anchor, filePath, tagArea, f) {
-  // Varsa kapat
-  if (_activePopup) { _activePopup.remove(); _activePopup = null; return; }
+  if (_activePopup) { const same = _popupAnchor === anchor; _closePopup(); if (same) return; }
 
   const popup = document.createElement('div');
   popup.className = 'tag-popup';
+  popup.setAttribute('role', 'dialog');
+  popup.setAttribute('aria-label', 'Etiketler');
   _activePopup = popup;
+  _popupAnchor = anchor;
 
-  // Mevcut tag'ler listesi
   const list = document.createElement('div');
   list.className = 'tag-popup-list';
 
-  const currentTags = _fileTags.get(filePath) || [];
-  const currentIds  = new Set(currentTags.map(t => t.id));
+  const currentIds = new Set((_fileTags.get(filePath) || []).map(t => t.id));
 
-  if (_allTags.length === 0) {
-    list.innerHTML = '<div class="tag-popup-empty">Henüz tag yok</div>';
-  } else {
+  const post = (url, body) => api(url, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+
+  // Listeyi (yerinde) yeniden çiz: seçili satırlarda ✓
+  const buildRows = () => {
+    list.innerHTML = '';
+    if (!_allTags.length) {
+      list.innerHTML = '<div class="tag-popup-empty">Henüz etiket yok. Aşağıdan oluştur.</div>';
+      return;
+    }
     _allTags.forEach(t => {
+      const sel = currentIds.has(t.id);
       const row = document.createElement('div');
-      row.className = 'tag-popup-row' + (currentIds.has(t.id) ? ' selected' : '');
-
-      const dot = document.createElement('span');
-      dot.className = 'tag-dot';
-      dot.style.background = t.color;
-
-      const name = document.createElement('span');
-      name.className   = 'tag-popup-name';
-      name.textContent = t.name;
-
-      row.appendChild(dot);
-      row.appendChild(name);
+      row.className = 'tag-popup-row' + (sel ? ' selected' : '');
+      row.setAttribute('role', 'option');
+      row.setAttribute('aria-selected', sel ? 'true' : 'false');
+      row.innerHTML = `<i class="tag-dot" style="background:${esc(t.color)}"></i>
+        <span class="tag-popup-name">${esc(t.name)}</span>${sel ? icon('check', { size: 14, cls: 'tag-check' }) : ''}`;
 
       row.addEventListener('click', async e => {
         e.stopPropagation();
-        if (currentIds.has(t.id)) {
-          // Kaldır
-          const res = await api('/api/tags/remove', {
-            method:  'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body:    JSON.stringify({ file_path: filePath, tag_id: t.id }),
-          });
-          if (res.ok) {
-            _fileTags.set(filePath, res.file_tags);
-            _renderTagChips(tagArea, res.file_tags, f);
-            currentIds.delete(t.id);
-            row.classList.remove('selected');
-            _notifyFilterChange();
-          }
-        } else {
-          // Ekle
-          const res = await api('/api/tags', {
-            method:  'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body:    JSON.stringify({ file_path: filePath, name: t.name }),
-          });
-          if (res.ok) {
-            _fileTags.set(filePath, res.file_tags);
-            _renderTagChips(tagArea, res.file_tags, f);
-            currentIds.add(t.id);
-            row.classList.add('selected');
-            _notifyFilterChange();
-          }
-        }
+        const res = sel
+          ? await post('/api/tags/remove', { file_path: filePath, tag_id: t.id })
+          : await post('/api/tags',        { file_path: filePath, name: t.name });
+        if (!res.ok) return;
+        _fileTags.set(filePath, res.file_tags);
+        _renderTagChips(tagArea, res.file_tags, f);
+        if (sel) currentIds.delete(t.id); else currentIds.add(t.id);
+        buildRows();
+        _notifyFilterChange();
       });
-
       list.appendChild(row);
     });
-  }
+  };
+  buildRows();
 
-  // Yeni tag oluştur
+  // Yeni etiket
   const newRow = document.createElement('div');
   newRow.className = 'tag-popup-new';
-
-  const newInput = document.createElement('input');
-  newInput.type        = 'text';
-  newInput.placeholder = 'Yeni tag adı…';
-  newInput.className   = 'tag-popup-input';
-  newInput.maxLength   = 32;
-
-  const newBtn = document.createElement('button');
-  newBtn.className   = 'btn-accent';
-  newBtn.textContent = '＋';
-  newBtn.style.padding = '4px 8px';
-  newBtn.style.fontSize = '13px';
+  const input = document.createElement('input');
+  input.type = 'text'; input.placeholder = 'Yeni etiket adı…';
+  input.className = 'tag-popup-input'; input.maxLength = 32;
+  const addBtn = document.createElement('button');
+  addBtn.className = 'tag-popup-add'; addBtn.title = 'Oluştur ve ekle';
+  addBtn.innerHTML = icon('plus', { size: 15 });
 
   const createTag = async () => {
-    const name = newInput.value.trim();
+    const name = input.value.trim();
     if (!name) return;
-    const res = await api('/api/tags', {
-      method:  'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body:    JSON.stringify({ file_path: filePath, name }),
-    });
+    const res = await post('/api/tags', { file_path: filePath, name });
     if (!res.ok) return;
-
-    // Cache güncelle
     _fileTags.set(filePath, res.file_tags);
     _renderTagChips(tagArea, res.file_tags, f);
-
-    // allTags cache'e ekle
-    if (!_allTags.find(t => t.id === res.tag.id)) {
-      _allTags.push(res.tag);
-    }
-
-    newInput.value = '';
+    if (!_allTags.find(t => t.id === res.tag.id)) _allTags.push(res.tag);
+    currentIds.add(res.tag.id);
+    input.value = '';
     toast(`"${res.tag.name}" eklendi`);
+    buildRows();
+    list.scrollTop = list.scrollHeight;
     _notifyFilterChange();
-    _renderFilterBar(); // Filtre çubuğunu güncelle
-
-    // Popup listesini güncelle
-    popup.remove();
-    _activePopup = null;
-    _openTagPopup(anchor, filePath, tagArea, f);
+    _renderFilterBar();
   };
+  addBtn.addEventListener('click', e => { e.stopPropagation(); createTag(); });
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.stopPropagation(); createTag(); } });
 
-  newBtn.addEventListener('click', e => { e.stopPropagation(); createTag(); });
-  newInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.stopPropagation(); createTag(); } });
-
-  newRow.appendChild(newInput);
-  newRow.appendChild(newBtn);
-
-  popup.appendChild(list);
-  popup.appendChild(newRow);
-
-  // Popup konumlandır — anchor'ın altına
+  newRow.append(input, addBtn);
+  popup.append(list, newRow);
   document.body.appendChild(popup);
-  const rect = anchor.getBoundingClientRect();
-  popup.style.top  = `${rect.bottom + window.scrollY + 4}px`;
-  popup.style.left = `${Math.min(rect.left, window.innerWidth - 200)}px`;
 
-  // Dışarı tıklayınca kapat
-  const closeOnOut = e => {
-    if (!popup.contains(e.target) && e.target !== anchor) {
-      popup.remove();
-      _activePopup = null;
-      document.removeEventListener('click', closeOnOut);
-    }
-  };
-  setTimeout(() => document.addEventListener('click', closeOnOut), 10);
+  // Konum: görünüm penceresine göre (fixed); yer yoksa düğmenin üstüne çevir
+  const r  = anchor.getBoundingClientRect();
+  const ph = popup.offsetHeight || 220, pw = popup.offsetWidth || 220;
+  const below = r.bottom + 6 + ph <= window.innerHeight - 8;
+  popup.style.top  = `${Math.max(8, below ? r.bottom + 6 : r.top - ph - 6)}px`;
+  popup.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - pw - 8))}px`;
+
+  document.addEventListener('click',   _popupOutside, true);
+  document.addEventListener('keydown', _popupKey,     true);
+  document.addEventListener('scroll',  _closePopup,   true);   // içerik kayınca kapan (konum sapmasın)
+  window.addEventListener('resize',    _closePopup);
+  input.focus();
 }
 
 // ═════════════════════════════════════════════════════════════════════════
-// FİLTRE ÇUBUĞU (tag + favori filtreleme)
+// FİLTRE ÇUBUĞU (favori + etiket filtreleri)
 // ═════════════════════════════════════════════════════════════════════════
 
 function _renderFilterBar() {
-  let bar = document.getElementById('filterBar');
-  if (!bar) return; // index.html'de yoksa sessizce geç
-
+  const bar = document.getElementById('filterBar');
+  if (!bar) return;
   bar.innerHTML = '';
 
-  // Sadece favoriler toggle
-  const favBtn = document.createElement('button');
-  favBtn.className   = 'filter-btn' + (_favOnly ? ' active' : '');
-  favBtn.innerHTML   = '★ Favoriler';
+  const mk = (cls, html) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = cls;
+    b.innerHTML = html;
+    return b;
+  };
+
+  // Yalnızca favoriler
+  const favBtn = mk('filter-btn' + (_favOnly ? ' active' : ''),
+    `${icon('star', { size: 13, fill: _favOnly })}<span>Favoriler</span>`);
+  favBtn.setAttribute('aria-pressed', String(_favOnly));
   favBtn.addEventListener('click', () => {
     _favOnly = !_favOnly;
     favBtn.classList.toggle('active', _favOnly);
+    favBtn.setAttribute('aria-pressed', String(_favOnly));
+    favBtn.innerHTML = `${icon('star', { size: 13, fill: _favOnly })}<span>Favoriler</span>`;
     _notifyFilterChange();
   });
   bar.appendChild(favBtn);
 
-  // Tag filtreleri
+  // Etiketler
   _allTags.forEach(t => {
-    const btn = document.createElement('button');
-    btn.className = 'filter-btn filter-tag-btn' + (_activeTagIds.has(t.id) ? ' active' : '');
+    const on  = _activeTagIds.has(t.id);
+    const btn = mk('filter-btn filter-tag-btn' + (on ? ' active' : ''), `<i class="tag-dot"></i><span>${esc(t.name)}</span>`);
     btn.style.setProperty('--tag-color', t.color);
-    btn.textContent = t.name;
+    btn.setAttribute('aria-pressed', String(on));
     btn.addEventListener('click', () => {
-      if (_activeTagIds.has(t.id)) _activeTagIds.delete(t.id);
-      else _activeTagIds.add(t.id);
+      if (_activeTagIds.has(t.id)) _activeTagIds.delete(t.id); else _activeTagIds.add(t.id);
       btn.classList.toggle('active', _activeTagIds.has(t.id));
+      btn.setAttribute('aria-pressed', String(_activeTagIds.has(t.id)));
       _notifyFilterChange();
     });
     bar.appendChild(btn);
   });
 
-  // Filtreyi temizle butonu (aktif filtre varsa)
+  // Temizle (filtre varsa)
   if (_favOnly || _activeTagIds.size > 0) {
-    const clearBtn = document.createElement('button');
-    clearBtn.className   = 'filter-clear btn-ghost-sm';
-    clearBtn.textContent = '✕ Temizle';
+    const clearBtn = mk('filter-clear', `${icon('x', { size: 13 })}<span>Temizle</span>`);
     clearBtn.addEventListener('click', () => {
       _favOnly = false;
       _activeTagIds.clear();

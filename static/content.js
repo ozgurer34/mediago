@@ -1,55 +1,85 @@
 /* content.js — Klasör görüntüleme, breadcrumb, medya kartları */
  
 import { state }                                    from './state.js';
-import { showHome, showView }                       from './views.js';
+import { showView }                                  from './views.js';
 import { icon }                                     from './icons.js';
-import { buildStackFor, topFolders }                   from './tree.js';
+import { buildStackFor }                             from './tree.js';
+import { go, slugFor, rerender, currentRoute }      from './router.js';
+import { folderCard, getDurations, fmtDur }          from './cards.js';
 import { esc, fmt_size, fmt_date, ext_label,
          thumbToUrl, hashId, count_files, api, toast } from './utils.js';
 import { renderImageSection, destroyViewer }        from './gallery.js';
 import { renderCardExtras, applyFilters, collectGlobalFiltered,
          onFilterChange, initTagSystem }            from './tags.js';
-import { openPlayer, openAudioPlayer } from './player.js';
+import { openAudioPlayer }              from './player.js';
+import { openPlayerFrom }               from './transition.js';
+import { attachScrub }                  from './scrub.js';
+import { revealButton }                 from './reveal.js';
+import { flowInto, hydrateCounts }      from './numbers.js';
          
 // ── Kart boyutu (px) ──────────────────────────────────────────────────────
 export let cardSize = 200;
-export function setCardSize(px) {
+const SIZE_KEY = 'mediago.cardSize';
+
+export function savedCardSize() {
+  try { const v = parseInt(localStorage.getItem(SIZE_KEY), 10); return v >= 120 && v <= 400 ? v : null; }
+  catch (_) { return null; }
+}
+
+/** Kart boyutunu uygula; ana çubuk, ayarlar paneli ve ön ayar düğmeleri senkron kalır. */
+export function setCardSize(px, persist = true) {
   cardSize = px;
   document.querySelectorAll('.media-grid').forEach(g => {
     g.style.gridTemplateColumns = `repeat(auto-fill, minmax(${px}px, 1fr))`;
   });
-  document.querySelectorAll('.folders-grid').forEach(g => {
-    g.style.gridTemplateColumns = `repeat(auto-fill, minmax(${Math.max(120, px * 0.7)}px, 1fr))`;
+  for (const id of ['mainCardSizeSlider', 'cardSizeSlider']) {
+    const el = document.getElementById(id);
+    if (el) el.value = px;
+  }
+  for (const id of ['mainCardSizeValue', 'cardSizeValue']) {
+    flowInto(document.getElementById(id), px, { suffix: 'px' });
+  }
+  document.querySelectorAll('.size-preset').forEach(b => {
+    b.classList.toggle('active', parseInt(b.dataset.px, 10) === px);
   });
+  if (persist) { try { localStorage.setItem(SIZE_KEY, String(px)); } catch (_) {} }
 }
+
+// Ana çubuktaki kaydırıcı (önceden hiçbir şeye bağlı değildi)
+document.getElementById('mainCardSizeSlider')?.addEventListener('input', e => {
+  setCardSize(parseInt(e.target.value, 10));
+});
  
 // ── Tag sistemi başlat ────────────────────────────────────────────────────
 initTagSystem().then(() => {
   onFilterChange(async () => {
-    // Filtre aktifse tüm ağaçta ara, yoksa mevcut klasörü göster
+    // Yalnızca filtre çubuğunun göründüğü sayfalarda tepki ver (klasör sayfası, #etiketler).
+    // Ana sayfa ve koleksiyon sayfalarındaki yıldızlar kendi kartlarını günceller.
+    const route = currentRoute();
+    if (!route.startsWith('k-') && route !== 'etiketler') return;
     const globalResults = await collectGlobalFiltered(state.tree);
-    if (globalResults !== null) {
-      _showGlobalFilterResults(globalResults);
-    } else if (state.currentNode) {
-      renderContent(state.currentNode);
-    } else if (document.getElementById('main').dataset.view === 'view') {
-      showHome();   // filtre kalktı, açık klasör yok → ana sayfaya dön
-    }
+    if (currentRoute() !== route) return;       // beklerken başka sayfaya geçildi: geri çekme
+    if (globalResults !== null || route === 'etiketler') go('etiketler');   // sonuçlar / ipucu
+    else rerender();                                                        // filtre kalktı: klasörü yeniden çiz
   });
 });
- 
+
 // ── Klasör Göster ─────────────────────────────────────────────────────────
-export function showFolder(node, stack = null) {
+/** Klasör sayfasına git (adres: #k-<slug>). */
+export function showFolder(node) { go(slugFor(node)); }
+
+/** Klasör sayfasını çiz (yönlendirici çağırır). */
+export function openFolder(node) {
   state.currentNode = node;
-  state.navStack    = stack ?? buildStackFor(node, state.tree) ?? [];
+  state.navStack    = buildStackFor(node, state.tree) || [node];
   showView('folder');
   renderBreadcrumb();
   renderContent(node);
 }
- 
+
 // ── Global filtre sonuçlarını göster ─────────────────────────────────────
 async function _showGlobalFilterResults(files, opts = {}) {
-  const { title = 'Filtre sonuçları', page = 'tags',
+  const { title = 'Filtre sonuçları', page = 'etiketler',
           empty = 'Filtre koşuluna uyan dosya bulunamadı.' } = opts;
   showView(page);
   destroyViewer();
@@ -71,7 +101,7 @@ async function _showGlobalFilterResults(files, opts = {}) {
  
   const hdr = document.createElement('div');
   hdr.className = 'search-results-header';
-  hdr.innerHTML = `<strong>${files.length}</strong> dosya bulundu`;
+  hdr.innerHTML = `<strong data-count="${files.length}">${files.length}</strong> dosya bulundu`;
   content.appendChild(hdr);
  
   const videos = files.filter(f => f.type === 'video');
@@ -81,61 +111,19 @@ async function _showGlobalFilterResults(files, opts = {}) {
   if (videos.length) renderMediaSection(content, 'Videolar', videos, 'video');
   if (images.length) renderImageSection(content, images);
   if (audios.length) renderMediaSection(content, 'Ses', audios, 'audio');
+  hydrateCounts(content);
 }
  
-// Eski ad korunuyor: karşılama artık ana sayfa.
-export function showWelcome() { showHome(); }
-
-// Tüm videolar (geçici düz liste; P4'te tam sayfa ızgaraya dönüşecek)
-export function showAllVideos() {
-  const vids = [];
-  const walk = n => { (n.files || []).forEach(f => f.type === 'video' && vids.push(f)); (n.children || []).forEach(walk); };
-  state.tree.forEach(walk);
-  vids.sort((a, b) => a.name.localeCompare(b.name, 'tr'));
-  state.currentNode = null;
-  state.navStack    = [];
-  destroyViewer();
-  showView('all');
-  document.getElementById('breadcrumb').innerHTML = '<span class="bc-current">Tüm videolar</span>';
-  const content = document.getElementById('content');
-  content.innerHTML = '';
-  renderMediaSection(content, 'Videolar', vids, 'video');
-}
-
-// Tüm klasörler (geçici; P4'te #klasorler sayfası olacak)
-export function showFolders() {
-  const nodes = topFolders(state.tree);
-  state.currentNode = null;
-  // Tek kökte alt klasörlere inerken yol çubuğunda kök de görünsün
-  state.navStack = state.tree.length === 1 ? [state.tree[0]] : [];
-  showView('folders');
-  document.getElementById('breadcrumb').innerHTML = '<span class="bc-current">Klasörler</span>';
-  renderContent({ children: nodes, files: [] });
-}
-
-// Favoriler (geçici düz liste; P4'te #favoriler sayfası olacak)
-export async function showFavorites() {
-  const res = await api('/api/favorites').catch(() => ({ favorites: [] }));
-  const byPath = new Map();
-  const walk = n => { (n.files || []).forEach(f => byPath.set(f.path, f)); (n.children || []).forEach(walk); };
-  state.tree.forEach(walk);
-  const files = (res.favorites || []).map(p => byPath.get(p)).filter(Boolean);
-  state.currentNode = null;
-  state.navStack    = [];
-  _showGlobalFilterResults(files, {
-    title: 'Favoriler', page: 'favorites',
-    empty: 'Henüz favori yok. Bir kartın üstündeki yıldıza tıklayın.',
-  });
-}
-
 // Etiket / favori filtresi (üst şeritteki "Etiketler" düğmesi)
 export async function showFilters() {
+  const route   = currentRoute();
   const results = await collectGlobalFiltered(state.tree);
+  if (currentRoute() !== route) return;        // beklerken başka sayfaya geçildi: üstüne çizme
   if (results !== null) { _showGlobalFilterResults(results); return; }
   state.currentNode = null;
   state.navStack    = [];
   destroyViewer();
-  showView('tags');
+  showView('etiketler');
   document.getElementById('breadcrumb').innerHTML = '<span class="bc-current">Etiketler</span>';
   document.getElementById('content').innerHTML = `
     <div class="welcome">
@@ -144,30 +132,32 @@ export async function showFilters() {
     </div>`;
 }
 
-// ── Breadcrumb ────────────────────────────────────────────────────────────
+// ── Breadcrumb (tıklanabilir yol: Klasörler › Tatiller › 2024 › Yaz) ────
 function renderBreadcrumb() {
-  const bc = document.getElementById('breadcrumb');
+  const bc   = document.getElementById('breadcrumb');
+  const path = state.navStack || [];
+  // Tek izlenen kökte kökün kendisi gizlenir (yalnızca kök sayfasının kendisinde görünür)
+  const nodes = state.tree.length === 1 && path.length > 1 ? path.slice(1) : path;
+  const crumbs = [{ label: 'Klasörler', go: 'klasorler' },
+                  ...nodes.map(n => ({ label: n.name, go: slugFor(n) }))];
   bc.innerHTML = '';
-  (state.navStack || []).forEach((n, i) => {
-    const last = i === state.navStack.length - 1;
+  crumbs.forEach((c, i) => {
+    const last = i === crumbs.length - 1;
     const span = document.createElement('span');
-    if (last) {
-      span.className   = 'bc-current';
-      span.textContent = n.name;
-    } else {
-      span.className   = 'bc-item';
-      span.textContent = n.name;
-      span.addEventListener('click', () =>
-        showFolder(n, state.navStack.slice(0, i + 1)));
-    }
+    span.className   = last ? 'bc-current' : 'bc-item';
+    span.textContent = c.label;
+    if (!last) span.addEventListener('click', () => go(c.go));
     bc.appendChild(span);
     if (!last) {
       const sep = document.createElement('span');
-      sep.className   = 'bc-sep';
-      sep.textContent = ' / ';
+      sep.className = 'bc-sep';
+      sep.innerHTML = icon('chevron-right', { size: 14 });
       bc.appendChild(sep);
     }
   });
+  // Geçerli klasörü dosya yöneticisinde aç
+  const cur = path[path.length - 1];
+  if (cur) bc.appendChild(revealButton(cur.path, { dir: true, cls: 'bc-reveal', label: 'Dosya yöneticisinde aç' }));
 }
  
 // ── İçerik Render ─────────────────────────────────────────────────────────
@@ -183,25 +173,12 @@ export function renderContent(node) {
     header.className = 'section-header';
     header.innerHTML = `
       <span class="section-title">Klasörler</span>
-      <span class="section-count">${node.children.length}</span>`;
+      <span class="section-count" data-count="${node.children.length}">${node.children.length}</span>`;
     sec.appendChild(header);
  
     const grid = document.createElement('div');
-    grid.className = 'folders-grid';
-    grid.style.gridTemplateColumns =
-      `repeat(auto-fill, minmax(${Math.max(120, cardSize * 0.7)}px, 1fr))`;
- 
-    node.children.forEach(child => {
-      const card = document.createElement('div');
-      card.className = 'folder-card';
-      card.innerHTML = `
-        <div class="folder-icon">${icon('folder', { size: 22 })}</div>
-        <div class="folder-name">${esc(child.name)}</div>
-        <div class="folder-meta">${count_files(child)} öğe</div>`;
-      card.addEventListener('click', () =>
-        showFolder(child, [...(state.navStack || []), child]));
-      grid.appendChild(card);
-    });
+    grid.className = 'page-grid fold-grid';
+    node.children.forEach(child => grid.appendChild(folderCard(child)));
     sec.appendChild(grid);
     content.appendChild(sec);
   }
@@ -232,12 +209,13 @@ export function renderContent(node) {
     const isEmpty = !allFiles.length;
     content.innerHTML += `
       <div class="welcome">
-        <div class="welcome-icon">○</div>
+        <div class="welcome-icon">${icon('folder-open', { size: 40 })}</div>
         <p style="color:var(--text2)">
           ${isEmpty ? 'Bu klasör boş.' : 'Filtreyle eşleşen dosya bulunamadı.'}
         </p>
       </div>`;
   }
+  hydrateCounts(content);
 }
  
 // ── Video / Ses Bölümü ────────────────────────────────────────────────────
@@ -247,7 +225,7 @@ export function renderMediaSection(container, title, files, type) {
   header.className = 'section-header';
   header.innerHTML = `
     <span class="section-title">${title}</span>
-    <span class="section-count">${files.length}</span>`;
+    <span class="section-count" data-count="${files.length}">${files.length}</span>`;
   sec.appendChild(header);
  
   const grid = document.createElement('div');
@@ -258,11 +236,26 @@ export function renderMediaSection(container, title, files, type) {
   files.forEach((f, i) => {
     const card = makeMediaCard(f, type);
     card.addEventListener('click', () => {
-    if (type === 'audio') openAudioPlayer(files, i);
-    else openPlayer(files, i);
-  });
+      if (type === 'audio') openAudioPlayer(files, i);
+      else openPlayerFrom(card.querySelector('.video-thumb'), files, i);
+    });
     grid.appendChild(card);
   });
+
+  // Video kartlarına süre rozeti (önizlemesi olanlar için /api/durations)
+  if (type === 'video') {
+    getDurations().then(d => {
+      grid.querySelectorAll('.media-card').forEach((card, i) => {
+        const sec = d[files[i]?.path];
+        const th  = card.querySelector('.video-thumb');
+        if (!sec || !th || th.querySelector('.htm')) return;
+        const b = document.createElement('span');
+        b.className   = 'htm';
+        b.textContent = fmtDur(sec);
+        th.appendChild(b);
+      });
+    });
+  }
  
   sec.appendChild(grid);
   container.appendChild(sec);
@@ -284,13 +277,13 @@ export function makeMediaCard(f, type) {
       const jpgSrc = hasJpg ? thumbToUrl(f.thumb_jpg) : thumbToUrl(f.thumb_sprite);
       thumbHtml = `
         <div class="media-thumb video-thumb" data-jpg="${jpgSrc}">
-          <img class="thumb-static" src="${jpgSrc}" loading="lazy"/>
-          <div class="thumb-play-icon">▶</div>
+          <img class="thumb-static" src="${jpgSrc}" loading="lazy" draggable="false" alt=""/>
+          <div class="thumb-play-icon">${icon('play', { size: 18, fill: true })}</div>
         </div>`;
     } else {
       thumbHtml = `
         <div class="media-thumb video-thumb no-thumb" id="thumb-${hashId(f.path)}">
-          <span class="thumb-icon">▶</span>
+          <span class="thumb-icon">${icon('film', { size: 28 })}</span>
         </div>`;
     }
   } else if (type === 'image') {
@@ -300,35 +293,28 @@ export function makeMediaCard(f, type) {
              loading="lazy" alt="${esc(f.name)}"/>
       </div>`;
   } else {
-    thumbHtml = `<div class="media-thumb"><span class="thumb-icon">♪</span></div>`;
+    thumbHtml = `<div class="media-thumb"><span class="thumb-icon">${icon('music', { size: 28 })}</span></div>`;
   }
  
   card.innerHTML = `
-    <span class="media-badge badge-${type}">${ext_label(f)}</span>
     ${thumbHtml}
     <div class="media-info">
       <div class="media-name" title="${esc(f.name)}">${esc(f.name)}</div>
       <div class="media-meta">
+        <span class="media-badge badge-${type}">${ext_label(f)}</span>
         <span>${fmt_size(f.size)}</span>
         <span>${fmt_date(f.mtime)}</span>
       </div>
     </div>`;
  
+  // ── Dosya yöneticisinde göster (sol alt, kart üstüne gelince) ──
+  card.querySelector('.media-thumb')?.appendChild(revealButton(f.path, { cls: 'hreveal bl' }));
+
   // ── Tag + Favori ekle ──
   renderCardExtras(card, f);
  
-  // ── Hover: Sprite (statik — sadece JPG göster, sprite kart üzerinde gerek yok) ──
-  // Sprite sheet timeline preview için kullanılıyor, kart hover'ında JPG yeterli
-  const vthumb = card.querySelector('.video-thumb[data-jpg]');
-  if (vthumb) {
-    const staticImg = vthumb.querySelector('.thumb-static');
-    vthumb.addEventListener('mouseenter', () => {
-      if (staticImg) staticImg.style.opacity = '0.85';
-    });
-    vthumb.addEventListener('mouseleave', () => {
-      if (staticImg) staticImg.style.opacity = '1';
-    });
-  }
+  // ── Hover: fareyle gezinirken sprite karelerini tara (ilk hover'da yüklenir) ──
+  if (type === 'video') attachScrub(card.querySelector('.video-thumb'), f);
  
   // ── Dönüştür butonu (sorunlu formatlar için) ──
   if (type === 'video') _addConvertBtn(card, f);
@@ -355,12 +341,12 @@ function _addConvertBtn(card, f) {
   const btn = document.createElement('button');
   btn.className = 'btn-convert';
   btn.title = `${ext.toUpperCase()} formatını MP4'e dönüştür`;
-  btn.innerHTML = `<span class="convert-icon">⟳</span> MP4'e Dönüştür`;
+  btn.innerHTML = `${icon('refresh-cw', { size: 12, cls: 'convert-icon' })} MP4'e Dönüştür`;
 
   btn.addEventListener('click', async e => {
     e.stopPropagation();
     btn.disabled = true;
-    btn.innerHTML = '<span class="convert-icon spinning">⟳</span> Dönüştürülüyor…';
+    btn.innerHTML = `${icon('refresh-cw', { size: 12, cls: 'convert-icon spinning' })} Dönüştürülüyor…`;
 
     try {
       const res = await api('/api/convert', {
@@ -375,16 +361,16 @@ function _addConvertBtn(card, f) {
       } else {
         toast(`⚠ ${res.error || 'Dönüşüm başlatılamadı'}`);
         btn.disabled = false;
-        btn.innerHTML = `<span class="convert-icon">⟳</span> MP4'e Dönüştür`;
+        btn.innerHTML = `${icon('refresh-cw', { size: 12, cls: 'convert-icon' })} MP4'e Dönüştür`;
       }
     } catch (err) {
       toast('⚠ Bağlantı hatası');
       btn.disabled = false;
-      btn.innerHTML = `<span class="convert-icon">⟳</span> MP4'e Dönüştür`;
+      btn.innerHTML = `${icon('refresh-cw', { size: 12, cls: 'convert-icon' })} MP4'e Dönüştür`;
     }
   });
 
-  card.appendChild(btn);
+  (card.querySelector('.media-thumb') || card).appendChild(btn);
 }
  
 async function _pollConvertProgress(btn, filePath, card) {
@@ -403,10 +389,10 @@ async function _pollConvertProgress(btn, filePath, card) {
       } else if (res.status === 'error') {
         clearInterval(interval);
         btn.disabled = false;
-        btn.innerHTML = '<span class="convert-icon">⟳</span> Tekrar Dene';
+        btn.innerHTML = `${icon('refresh-cw', { size: 12, cls: 'convert-icon' })} Tekrar Dene`;
         toast(`⚠ Dönüşüm hatası: ${res.error || ''}`);
       } else if (res.progress !== undefined) {
-        btn.innerHTML = `<span class="convert-icon spinning">⟳</span> %${res.progress}`;
+        btn.innerHTML = `${icon('refresh-cw', { size: 12, cls: 'convert-icon spinning' })} %${res.progress}`;
       }
     } catch (_) { clearInterval(interval); }
   }, 2000);
@@ -419,7 +405,7 @@ export function renderAudioList(container, files) {
   header.className = 'section-header';
   header.innerHTML = `
     <span class="section-title">Ses</span>
-    <span class="section-count">${files.length}</span>`;
+    <span class="section-count" data-count="${files.length}">${files.length}</span>`;
   sec.appendChild(header);
 
   const list = document.createElement('div');
@@ -429,7 +415,7 @@ export function renderAudioList(container, files) {
     const row = document.createElement('div');
     row.className = 'audio-list-row';
     row.innerHTML = `
-      <div class="al-icon">♪</div>
+      <div class="al-icon">${icon('music', { size: 16 })}</div>
       <div class="al-info">
         <span class="al-name">${esc(f.name)}</span>
         <span class="al-ext">${ext_label(f)}</span>

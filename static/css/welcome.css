@@ -1,0 +1,131 @@
+/* static/css/welcome.css — Karşılama sayfası (#karsilama): görselsiz, tipografik, sade */
+
+#welcome {
+  display: none;
+  flex: 1; min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+}
+#main[data-view="welcome"] #welcome { display: flex; }
+
+/* Karşılamada üst şerit ve dock gizli: dikkat dağılmasın */
+.welcome-mode #topbar, .welcome-mode #dock { display: none; }
+
+.w-inner {
+  width: min(600px, calc(100% - 48px));
+  margin: auto;                       /* dikey ve yatay ortalar; sığmazsa kayar */
+  padding: 56px 0 64px;
+  display: flex; flex-direction: column;
+  animation: wIn 0.5s ease both;
+}
+@keyframes wIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+.w-greet { font-size: 14px; color: var(--text2); }
+.w-date  { font-size: 12px; color: var(--text3); margin-top: 2px; text-transform: capitalize; }
+.w-title {
+  font-size: 40px; font-weight: 600; letter-spacing: -0.04em; line-height: 1;
+  margin: 18px 0 34px;
+}
+.w-muted { color: var(--text3); font-size: 13px; }
+.w-label { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text3); margin-bottom: 10px; }
+
+/* ── Envanter tablosu ────────────────────────────────────────────────────── */
+.inv { border: 1px solid var(--border); border-radius: 12px; background: var(--bg2); overflow: hidden; }
+.inv-row {
+  display: grid; grid-template-columns: 96px 1fr 1fr; gap: 20px; align-items: center;
+  padding: 13px 16px;
+}
+.inv-row + .inv-row { border-top: 1px solid var(--border); }
+.inv-head { padding: 9px 16px; font-size: 11px; color: var(--text3); letter-spacing: 0.04em; background: var(--bg3); }
+.inv-label { display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--text); }
+.inv-ic { display: grid; place-items: center; color: var(--c, var(--text2)); }
+.inv-row.zero { opacity: 0.55; }
+
+.inv-cell { min-width: 0; }
+.inv-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
+.inv-top b, .inv-total b {
+  font-size: 15px; font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: tabular-nums;
+}
+.inv-pct { font-size: 11px; color: var(--text3); font-variant-numeric: tabular-nums; }
+.inv-bar { height: 4px; border-radius: 999px; background: var(--bg4); overflow: hidden; }
+.inv-bar i {
+  display: block; height: 100%; width: 0; border-radius: 999px;
+  background: var(--c); opacity: 0.85;
+  transition: width 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.inv-total { background: var(--bg3); }
+.inv-total .inv-label { color: var(--text2); }
+
+.w-note {
+  display: flex; align-items: center; gap: 7px;
+  margin-top: 10px; font-size: 12px; color: var(--text3);
+}
+
+/* ── Yönlendirme listesi ─────────────────────────────────────────────────── */
+.w-nav { display: flex; flex-direction: column; gap: 2px; margin-top: 26px; }
+.w-link {
+  display: flex; align-items: center; gap: 12px;
+  width: 100%; height: 40px; padding: 0 10px;
+  background: transparent; border: 0; border-radius: 8px;
+  color: var(--text2); font: 14px var(--font-main); text-align: left;
+  text-decoration: none; cursor: pointer;
+  transition: background var(--transition), color var(--transition);
+}
+.w-link:hover { background: var(--bg3); color: var(--text); }
+.w-link:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.w-ic { display: grid; place-items: center; width: 18px; color: var(--text3); }
+.w-link:hover .w-ic { color: var(--text); }
+.w-count { margin-left: auto; font-size: 13px; color: var(--text3); font-variant-numeric: tabular-nums; }
+.w-chev { color: var(--text3); opacity: 0; transform: translateX(-3px); transition: opacity 0.15s, transform 0.15s; display: grid; place-items: center; }
+.w-count + .w-chev { margin-left: 2px; }
+.w-link:not(:has(.w-count)) .w-chev { margin-left: auto; }
+.w-link:hover .w-chev, .w-link:focus-visible .w-chev { opacity: 1; transform: none; }
+
+.w-resume { height: 46px; margin-bottom: 6px; background: var(--bg3); border: 1px solid var(--border); color: var(--text); }
+.w-resume:hover { background: var(--bg4); }
+.w-resume .w-ic { color: var(--text); }
+.w-rt { display: flex; flex-direction: column; gap: 1px; min-width: 0; line-height: 1.25; }
+.w-rt b  { font-size: 13px; font-weight: 600; }
+.w-rt em { font-style: normal; font-size: 12px; color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ── Eylemler ve tercih ──────────────────────────────────────────────────── */
+.w-actions { display: flex; align-items: center; gap: 16px; margin-top: 28px; }
+.w-go { display: inline-flex; align-items: center; gap: 10px; height: 38px; padding: 0 16px; }
+.w-go kbd { border-color: rgba(0, 0, 0, 0.25); color: rgba(0, 0, 0, 0.55); }
+.w-hint { font-size: 12px; color: var(--text3); }
+.w-inner kbd {
+  font: 11px var(--font-mono); color: var(--text3);
+  border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px;
+}
+
+.w-check {
+  display: inline-flex; align-items: center; gap: 9px; align-self: flex-start;
+  margin-top: 28px; font-size: 12.5px; color: var(--text3); cursor: pointer; user-select: none;
+}
+.w-check:hover { color: var(--text2); }
+.w-check input { position: absolute; opacity: 0; pointer-events: none; }
+.w-box {
+  display: grid; place-items: center;
+  width: 16px; height: 16px; border-radius: 4px;
+  border: 1px solid #3f3f46; color: transparent;
+  transition: background var(--transition), border-color var(--transition), color var(--transition);
+}
+.w-check input:checked + .w-box { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
+.w-check input:focus-visible + .w-box { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+/* ── Boş / erişilemez durum ──────────────────────────────────────────────── */
+.w-state { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; color: var(--text3); }
+.w-state h2 { font-size: 17px; font-weight: 600; color: var(--text); margin-top: 6px; }
+.w-state p  { font-size: 13px; color: var(--text2); }
+.w-state ul { list-style: none; font: 12px var(--font-mono); color: var(--text3); word-break: break-all; }
+.w-state-actions { display: flex; gap: 10px; margin-top: 10px; }
+.w-state-actions button { display: inline-flex; align-items: center; gap: 7px; }
+
+@media (max-width: 520px) {
+  .inv-row { grid-template-columns: 74px 1fr 1fr; gap: 12px; padding: 12px; }
+  .w-title { font-size: 32px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .w-inner { animation: none; }
+  .inv-bar i { transition: none; }
+}

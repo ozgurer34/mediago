@@ -13,6 +13,7 @@ export async function loadTree(force = false) {
   }
   state.tree        = data.tree || [];
   state.unavailable = data.unavailable || [];
+  state.loaded      = true;
   if (force) toast('Klasörler yenilendi ✓');
   // Ana sayfa (home.js) bunu dinler; böylece Ayarlar'dan "Kaydet & Yenile" de ana sayfayı tazeler.
   document.dispatchEvent(new CustomEvent('tree:loaded'));

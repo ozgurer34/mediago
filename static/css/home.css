@@ -203,3 +203,114 @@
   max-width: 560px; word-break: break-all;
 }
 .home-empty .btn-accent { display: inline-flex; align-items: center; gap: 7px; margin-top: 8px; }
+
+/* ── Raf başlığı bağlantısı ("Favoriler ›") ──────────────────────────────── */
+.shelf-link {
+  display: inline-flex; align-items: center; gap: 2px;
+  color: var(--text); text-decoration: none;
+}
+.shelf-link svg { color: var(--text3); transition: transform 0.2s, color 0.2s; }
+.shelf-link:hover svg { color: var(--text); transform: translateX(3px); }
+
+/* ── Tam sayfa listeler (#izlenenler, #favoriler, #yeni, #tum, #klasorler) ── */
+#main:is([data-page="izlenenler"], [data-page="favoriler"], [data-page="yeni"],
+         [data-page="tum"], [data-page="klasorler"]) :is(#cardSizeBar, #filterBar) { display: none; }
+
+.page-head {
+  display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
+  margin: 0 0 18px;
+}
+.page-head h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+.page-count { color: var(--text3); font-size: 13px; }
+.page-head .sp { flex: 1; }
+.sort {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 12px; color: var(--text3);
+}
+.sort select {
+  height: 30px; padding: 0 28px 0 10px;
+  background: var(--bg3); color: var(--text);
+  border: 1px solid var(--border); border-radius: 8px;
+  font: 13px var(--font-main); cursor: pointer; outline: none;
+}
+.sort select:focus-visible { border-color: var(--ring); }
+
+.page-grid { display: grid; gap: 22px 16px; }
+.vid-grid  { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.fold-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.page-grid .hcard, .page-grid .hfold { flex: none; }
+.page-grid .grp {
+  grid-column: 1 / -1; margin: 10px 0 -6px;
+  font-size: 13px; font-weight: 600; color: var(--text2);
+}
+.page-grid .grp:first-child { margin-top: 0; }
+
+.page-empty {
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  padding: 12vh 20px 0; color: var(--text3); text-align: center;
+}
+.page-empty p { color: var(--text2); font-size: 14px; }
+
+/* Yol çubuğu: Klasörler › Tatiller › 2024 */
+#breadcrumb .bc-sep { display: inline-flex; vertical-align: middle; color: var(--text3); margin: 0 4px; }
+#breadcrumb .bc-item { cursor: pointer; }
+#breadcrumb .bc-item:hover { color: var(--text); }
+
+/* ── Kart üzerinde hover önizleme (scrub.js) ─────────────────────────────── */
+.hscrub, .hline { display: none; position: absolute; pointer-events: none; }
+.hscrub {
+  inset: 0; z-index: 2;
+  background-repeat: no-repeat; background-color: #000;
+}
+.hline {
+  left: 0; right: 0; bottom: 0; height: 3px; z-index: 3;
+  background: rgba(255, 255, 255, 0.25);
+}
+.hline i { display: block; height: 100%; background: #fff; }
+.scrub .hscrub, .scrub .hline { display: block; }
+.scrub .hscrub { animation: scrubIn 0.12s ease-out; }
+@keyframes scrubIn { from { opacity: 0; } to { opacity: 1; } }
+.scrub .hpg { opacity: 0; }                                  /* izleme çubuğu yerine tarama çizgisi */
+.scrub .thumb-play-icon { opacity: 0 !important; }
+.hth .htm, .media-thumb .htm, .hfav { z-index: 4; }
+.media-thumb .htm {
+  position: absolute; right: 8px; bottom: 10px; padding: 0 6px;
+  font: 11px var(--font-mono); color: #fff;
+  background: rgba(0, 0, 0, 0.6); border-radius: 4px;
+}
+
+/* ── Kart → oynatıcı geçişi (View Transitions) ───────────────────────────── */
+::view-transition-group(vt-player) {
+  animation-duration: 0.36s;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.28s; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+/* ── Dosya yöneticisinde göster düğmeleri (reveal.js) ───────────────────── */
+.hreveal {
+  position: absolute; top: 8px; right: 8px; z-index: 4;
+  width: 26px; height: 26px; padding: 0;
+  display: grid; place-items: center;
+  border: 0; border-radius: 6px; cursor: pointer;
+  background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(6px);
+  color: #fff; opacity: 0; transition: opacity 0.2s, background 0.15s;
+}
+.hreveal:hover { background: rgba(0, 0, 0, 0.8); }
+.hreveal.bl   { top: auto; right: auto; left: 8px; bottom: 8px; }      /* eski kartlar: sol alt */
+.hreveal.fold { top: 14px; right: 14px; }                               /* klasör kartı */
+.hfold { position: relative; }
+.hcard:hover .hreveal, .hfold:hover .hreveal, .media-card:hover .hreveal,
+.hreveal:focus-visible { opacity: 1; }
+
+.bc-reveal {
+  display: inline-flex; align-items: center; gap: 6px; margin-left: 14px;
+  height: 26px; padding: 0 9px;
+  border: 1px solid var(--border); border-radius: 7px;
+  background: transparent; color: var(--text2);
+  font: 12px var(--font-main); cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.bc-reveal:hover { background: var(--bg4); color: var(--text); border-color: #3f3f46; }
