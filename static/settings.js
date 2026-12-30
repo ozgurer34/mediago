@@ -3,13 +3,13 @@
  
 import { api, esc, toast }  from './utils.js';
 import { loadTree }         from './tree.js';
-import { setCardSize, savedCardSize } from './content.js';
 import { confirmDialog }    from './dialog.js';
 import { icon }             from './icons.js';
 import { state }            from './state.js';
 import { flowInto }         from './numbers.js';
 import { go }              from './router.js';
-import { welcomeEnabled, setWelcomeEnabled } from './prefs.js';
+import { welcomeEnabled, setWelcomeEnabled,
+         setCardSize, savedCardSize } from './prefs.js';
  
 let cfg = { watched_dirs: [], excluded_dirs: [], card_size: 200 };
 let progressTimer = null;

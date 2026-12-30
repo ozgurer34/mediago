@@ -26,32 +26,27 @@
       <span class="logo-mark"></span>
       <span class="logo-name">mediago</span>
     </button>
-    <button id="btnRefresh" class="icon-btn" title="Klasörleri yenile"></button>
+    <input id="search" type="search" placeholder="Ad, klasör veya etiket ara…" autocomplete="off" spellcheck="false" aria-label="Ara"/>
+    <span class="sp"></span>
+    <button id="btnOverview" class="btn-line" title="Açılış sayfası (istatistikler)"></button>
+    <button id="btnRefresh" class="btn-line" title="Klasörleri yenile"></button>
+    <button id="btnSettings" class="btn-line"></button>
+    <button id="btnQuit" class="btn-line quit" title="mediago'yu kapat"></button>
   </header>
 
-  <main id="main" data-view="home">
+  <main id="main" data-view="library">
     <div id="welcome"></div>
-    <div id="home"><div class="home-empty"><p>Yükleniyor…</p></div></div>
-
-    <div id="view">
-      <div id="cardSizeBar">
-        <div class="size-presets" role="group" aria-label="Kart boyutu">
-          <button class="size-preset" data-px="130" title="Liste"></button>
-          <button class="size-preset" data-px="180" title="Küçük"></button>
-          <button class="size-preset" data-px="240" title="Normal"></button>
-          <button class="size-preset" data-px="320" title="Büyük"></button>
-        </div>
-        <input type="range" id="mainCardSizeSlider" min="120" max="400" value="200" step="10" aria-label="Kart boyutu"/>
-        <span id="mainCardSizeValue">200px</span>
-      </div>
-      <div id="filterBar"></div>
-      <div id="breadcrumb"></div>
-      <div id="content"></div>
+    <div id="library">
+      <aside id="libSide"></aside>
+      <section id="libMain">
+        <div id="libNotice"></div>
+        <div id="libRecent"></div>
+        <div id="libHead"></div>
+        <div id="libList"></div>
+      </section>
+      <aside id="libDetail"></aside>
     </div>
   </main>
- 
-  <!-- Yüzen dock (dock.js doldurur) -->
-  <nav id="dock"></nav>
 
   <!-- Ayarlar -->
   <div id="settingsOverlay" class="overlay hidden">
@@ -91,7 +86,7 @@
         <section>
           <div class="sec-head">
             <h3>Görünüm</h3>
-            <p>Klasör sayfasındaki kart boyutu. Bu tarayıcıda hatırlanır.</p>
+            <p>Izgara görünümündeki kart boyutu. Bu tarayıcıda hatırlanır.</p>
           </div>
           <div class="size-control-row">
             <div class="size-presets seg" role="group" aria-label="Kart boyutu">

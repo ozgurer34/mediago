@@ -47,6 +47,7 @@ export function closePlayer() {
   state.player.index = 0;
   _markers = [];
   document.removeEventListener('click', _outsideClickHandler);
+  document.dispatchEvent(new CustomEvent('player:closed'));
 }
  
 export function initPlayerNav() {

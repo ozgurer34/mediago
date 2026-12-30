@@ -9,7 +9,7 @@
 #main[data-view="welcome"] #welcome { display: flex; }
 
 /* Karşılamada üst şerit ve dock gizli: dikkat dağılmasın */
-.welcome-mode #topbar, .welcome-mode #dock { display: none; }
+.welcome-mode #topbar { display: none; }
 
 .w-inner {
   width: min(600px, calc(100% - 48px));

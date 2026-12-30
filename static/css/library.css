@@ -1,0 +1,144 @@
+/* library.css — Üst çubuk + üç panelli kütüphane görünümü */
+
+#topbar {
+  display: flex; align-items: center; gap: 10px; height: 52px; flex: none;
+  padding: 0 14px; background: var(--topbar); border-bottom: 1px solid var(--border);
+}
+.logo-btn { display: flex; align-items: center; gap: 9px; width: 206px; flex: none; background: none; border: 0; color: var(--text); font: 600 16px var(--font-main); cursor: pointer; }
+.logo-mark { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--foreground); color: var(--topbar); }
+#search { flex: 1; max-width: 420px; }
+#topbar .sp, #libHead .sp { flex: 1; }
+
+#search, .picker input {
+  height: 34px; padding: 0 12px; background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; color: var(--text); font: 13px var(--font-main);
+}
+.btn-line, .seg button {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px;
+  background: var(--bg3); border: 1px solid var(--border); border-radius: 8px;
+  color: var(--text); font: 500 12.5px var(--font-main); cursor: pointer; white-space: nowrap;
+}
+.btn-line:hover, .seg button:hover { background: var(--bg4); }
+.btn-line:disabled { opacity: 0.6; cursor: default; }
+.btn-line.quit:hover { background: #7f2b2b; border-color: #a33; }
+
+/* ── Üç panel ── */
+#library { flex: 1; min-height: 0; display: grid; grid-template-columns: 224px minmax(0, 1fr) 312px; grid-template-rows: minmax(0, 1fr); }
+#main[data-view="welcome"] #library { display: none; }
+#libSide, #libDetail { overflow-y: auto; background: var(--bg2); padding: 10px; }
+#libSide { border-right: 1px solid var(--border); }
+#libDetail { border-left: 1px solid var(--border); padding: 16px; }
+#libMain { overflow: hidden auto; padding: 6px 18px 28px; container-type: inline-size; }
+#library h4 { margin: 12px 8px 6px; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text2); }
+#libMain h4, #libDetail h4 { margin-left: 0; }
+
+.side-row {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px;
+  background: none; border: 0; border-radius: 7px; color: var(--text); font: 13px var(--font-main); text-align: left; cursor: pointer;
+}
+.side-row svg { flex: none; opacity: 0.7; }
+.side-row span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.side-row em { font-style: normal; font-size: 11.5px; opacity: 0.65; }
+.side-row:hover { background: var(--bg3); }
+.side-row.on { background: var(--select); color: #fff; }
+.side-empty { padding: 2px 8px; font-size: 12px; color: var(--text3); }
+.dot { display: inline-block; flex: none; width: 8px; height: 8px; margin: 0 3px; border-radius: 50%; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 4px; align-content: flex-start; }
+.chip {
+  display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 99px; font-size: 11px; white-space: nowrap;
+  background: color-mix(in srgb, var(--c) 24%, transparent); color: color-mix(in srgb, var(--c) 50%, #fff);
+}
+.chip button { background: none; border: 0; color: inherit; font-size: 13px; cursor: pointer; }
+
+.notice { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg2); color: #fbbf24; font-size: 12.5px; }
+
+/* ── Küçük görsel ── */
+.th {
+  position: relative; overflow: hidden; display: grid; place-items: center; flex: none;
+  aspect-ratio: 16 / 9; border-radius: 6px; background: var(--topbar); color: var(--text3);
+}
+.th img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.th .prog { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--select); z-index: 4; }
+.htm { position: absolute; right: 5px; bottom: 6px; z-index: 4; padding: 0 5px; border-radius: 4px; background: rgba(0, 0, 0, 0.75); color: #fff; font: 11px var(--font-mono); }
+.hscrub, .hline { display: none; position: absolute; pointer-events: none; }
+.hscrub { inset: 0; z-index: 2; background-repeat: no-repeat; }
+.hline { left: 0; right: 0; bottom: 0; height: 3px; z-index: 5; background: rgba(255, 255, 255, 0.25); }
+.hline i { display: block; height: 100%; background: #fff; }
+.scrub .hscrub, .scrub .hline { display: block; }
+
+/* ── Son izlenenler ── */
+.recent { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: thin; }
+.recent-card { flex: 0 0 168px; min-width: 0; background: none; border: 0; color: var(--text); font: 13px var(--font-main); text-align: left; cursor: pointer; }
+.recent-card b, .card b, .row b { display: block; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.recent-card b { margin-top: 6px; }
+
+/* ── Liste / ızgara ── */
+#libHead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0 10px; }
+#libHead h4 { margin: 0; white-space: nowrap; }
+.row .chips { flex-wrap: nowrap; overflow: hidden; }
+.seg { display: flex; }
+.seg button { border-radius: 0; margin-left: -1px; }
+.seg button:first-child { border-radius: 8px 0 0 8px; margin-left: 0; }
+.seg button:last-child { border-radius: 0 8px 8px 0; }
+.seg button.on { background: var(--select); border-color: var(--select); color: #fff; }
+
+.rows { background: var(--bg2); border-radius: 10px; overflow: hidden; }
+.row {
+  display: grid; grid-template-columns: 64px minmax(0, 2fr) minmax(0, 1.3fr) 72px 80px 30px; align-items: center; gap: 12px;
+  padding: 6px 10px; border-bottom: 1px solid var(--border); cursor: pointer; content-visibility: auto; contain-intrinsic-size: auto 49px;
+}
+.row .htm { display: none; }
+.row:hover { background: var(--bg3); }
+.row.on { background: color-mix(in srgb, var(--select) 30%, var(--bg2)); }
+.row b { font-weight: 500; }
+.num { font-size: 12px; color: var(--text2); white-space: nowrap; }
+
+.media-grid { display: grid; gap: 12px; }
+.card { position: relative; min-width: 0; padding: 6px; border: 2px solid transparent; border-radius: 10px; background: var(--bg3); cursor: pointer; }
+.card:hover { background: var(--bg4); }
+.card.on { border-color: var(--select); }
+.card b { margin-top: 7px; }
+.card small { color: var(--text2); }
+.card .chips { min-height: 20px; margin-top: 5px; }
+
+.star { display: grid; place-items: center; width: 28px; height: 28px; background: none; border: 0; border-radius: 6px; color: var(--text2); cursor: pointer; }
+.star:hover { background: var(--bg4); }
+.star.on { color: #facc15; }
+.card .star { position: absolute; top: 10px; right: 10px; z-index: 6; background: rgba(28, 28, 31, 0.8); }
+
+.page-empty { padding: 60px 20px; text-align: center; color: var(--text2); }
+
+/* ── Detay ── */
+#libDetail .th.big { width: 100%; cursor: pointer; }
+#libDetail h3 { margin-top: 12px; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.actions .btn-accent { display: inline-flex; align-items: center; gap: 6px; height: 32px; }
+.picker { margin-top: 8px; }
+.picker input { width: 100%; }
+.suggest { margin-top: 4px; padding: 4px; max-height: 220px; overflow-y: auto; background: var(--topbar); border: 1px solid var(--border); border-radius: 8px; font-size: 12.5px; }
+.suggest div { display: flex; justify-content: space-between; gap: 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+.suggest div.on, .suggest div:hover { background: var(--select); color: #fff; }
+.suggest em { font-style: normal; font-size: 11px; opacity: 0.7; white-space: nowrap; }
+.suggest p { padding: 6px 8px; color: var(--text2); }
+#libDetail dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin-top: 16px; font-size: 12.5px; }
+#libDetail dt { color: var(--text2); }
+#libDetail dd { overflow-wrap: anywhere; }
+
+/* Liste sütunları pencereye değil, orta sütunun genişliğine göre azalır */
+@container (max-width: 620px) {
+  .row { grid-template-columns: 64px minmax(0, 1.6fr) minmax(0, 1fr) 30px; }
+  .row .num { display: none; }
+}
+@container (max-width: 360px) {
+  .row { grid-template-columns: 64px minmax(0, 1fr) 30px; }
+  .row .chips { display: none; }
+}
+@media (max-width: 1100px) {
+  #library { grid-template-columns: 190px minmax(0, 1fr) 260px; }
+  .logo-btn { width: auto; }
+}
+@media (max-width: 800px) {
+  #library { grid-template-columns: 160px minmax(0, 1fr); }
+  #libDetail { display: none; }
+}

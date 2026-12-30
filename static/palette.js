@@ -54,15 +54,13 @@ function countVideos(n) {
   return c;
 }
 
-// ── Koleksiyonlar (dock ile aynı hedefler) ───────────────────────────────
+// ── Koleksiyonlar ────────────────────────────────────────────────────────
 const COLLECTIONS = [
-  { label: 'Ana sayfa',      ic: 'house',  run: () => go('') },
+  { label: 'Tümü (ana sayfa)', ic: 'house', run: () => go('') },
   { label: 'Son izlenenler', ic: 'film',   run: () => go('izlenenler') },
   { label: 'Son eklenenler', ic: 'film',   run: () => go('yeni') },
   { label: 'Favoriler',      ic: 'star',   run: () => go('favoriler') },
   { label: 'Tüm videolar',   ic: 'layers', run: () => go('tum') },
-  { label: 'Klasörler',      ic: 'folder', run: () => go('klasorler') },
-  { label: 'Etiketler',      ic: 'tag',    run: () => go('etiketler') },
   { label: 'Karşılama sayfası', ic: 'sparkles', run: () => go('karsilama') },
   { label: "mediago'yu kapat", ic: 'power', run: () => quitApp() },
   { label: 'Ayarlar',        ic: 'settings', run: () => document.getElementById('btnSettings')?.click() },

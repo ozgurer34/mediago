@@ -4,7 +4,7 @@ mediago.py — Yerel Medya Galerisi
 Kullanım: python3 mediago.py
 """
  
-import os, json, time, hashlib, subprocess, threading, mimetypes, sqlite3, platform, shutil
+import os, json, time, hashlib, subprocess, threading, mimetypes, sqlite3, platform, shutil, unicodedata
 from pathlib import Path
 from contextlib import contextmanager
 from flask import Flask, jsonify, send_file, request, send_from_directory, abort, Response
@@ -159,12 +159,19 @@ def _next_tag_color(db):
     return TAG_COLORS[row["c"] % len(TAG_COLORS)]
  
  
+def _fold(s: str) -> str:
+    """Karşılaştırma anahtarı: harf büyüklüğü, ı/i ve aksan farkı yok sayılır."""
+    s = unicodedata.normalize("NFD", s.replace("ı", "i").casefold())
+    return " ".join("".join(c for c in s if not unicodedata.combining(c)).split())
+
+
 def get_or_create_tag(db, name: str, color: str = None) -> dict:
     """Tag'i getirir; yoksa oluşturur. Renk verilmezse otomatik atanır."""
     name = name.strip()
-    row  = db.execute("SELECT * FROM tags WHERE name = ?", (name,)).fetchone()
-    if row:
-        return dict(row)
+    # Aynı etiket farklı yazımla ikinci kez oluşmasın (Michael / Mıchael / MİCHAEL)
+    for row in db.execute("SELECT * FROM tags").fetchall():
+        if _fold(row["name"]) == _fold(name):
+            return dict(row)
     chosen_color = color or _next_tag_color(db)
     db.execute(
         "INSERT INTO tags (name, color) VALUES (?, ?)",
@@ -190,15 +197,19 @@ def tags_for_file(db, file_path: str) -> list:
 # CONFIG
 # ════════════════════════════════════════════════════════════════════════
  
+_config_cache = (None, None)   # (mtime_ns, içerik): tarama sırasında binlerce kez okunmasın
+
 def load_config():
+    global _config_cache
     default = {"watched_dirs":[],"excluded_dirs":[],"port":8090,"card_size":200}
-    if CONFIG_FILE.exists():
-        try:
+    try:
+        stamp = CONFIG_FILE.stat().st_mtime_ns
+        if _config_cache[0] != stamp:
             with open(CONFIG_FILE) as f:
-                return {**default, **json.load(f)}
-        except Exception:
-            pass
-    return default
+                _config_cache = (stamp, {**default, **json.load(f)})
+        return dict(_config_cache[1])
+    except Exception:
+        return default
  
 def save_config(cfg):
     with open(CONFIG_FILE,"w") as f:
@@ -226,10 +237,14 @@ def dir_fingerprint(root, excluded):
         pass
     return h.hexdigest()
  
-def find_subtitles(video):
-    stem, parent, subs = video.stem, video.parent, []
-    for f in parent.iterdir():
-        if f.suffix.lower() in SUBTITLE_EXT and f.stem.startswith(stem):
+def subtitle_files(folder):
+    return [f for f in folder.iterdir() if f.suffix.lower() in SUBTITLE_EXT]
+
+def find_subtitles(video, candidates=None):
+    """candidates: klasörün altyazı dosyaları (tarama sırasında klasör başına bir kez listelenir)."""
+    stem, subs = video.stem, []
+    for f in subtitle_files(video.parent) if candidates is None else candidates:
+        if f.stem.startswith(stem):
             subs.append({
                 "name": f.name, "path": str(f),
                 "ext":  f.suffix.lower(),
@@ -250,7 +265,7 @@ def _guess_lang(stem, video_stem):
     }
     return lang_map.get(suffix, suffix.upper() if suffix else "Varsayılan")
  
-def file_info(entry, ftype=None):
+def file_info(entry, ftype=None, subs=None):
     """Tek dosya için ağaç düğümü. scan_directory ve 'son' API'leri ortak kullanır."""
     ftype = ftype or file_type(entry)
     st = entry.stat()
@@ -267,7 +282,7 @@ def file_info(entry, ftype=None):
         finfo["thumb_jpg"]    = str(jpg)    if jpg.exists()    else None
         finfo["thumb_sprite"] = str(sprite) if sprite.exists() else None
         finfo["thumb_vtt"]    = str(vtt)    if vtt.exists()    else None
-        finfo["subtitles"]    = find_subtitles(entry)
+        finfo["subtitles"]    = find_subtitles(entry, subs)
     return finfo
 
 def _is_visible_path(p):
@@ -291,6 +306,7 @@ def scan_directory(root, excluded_paths, rel_root=None):
         entries = sorted(root.iterdir(), key=lambda p:(p.is_file(), p.name.lower()))
     except PermissionError:
         return node
+    subs = [e for e in entries if e.suffix.lower() in SUBTITLE_EXT]
     for entry in entries:
         if entry in excluded_paths or str(entry) in {str(e) for e in excluded_paths}: continue
         if entry.name.startswith("."): continue
@@ -300,7 +316,7 @@ def scan_directory(root, excluded_paths, rel_root=None):
         elif entry.is_file():
             ftype = file_type(entry)
             if ftype == "other": continue
-            finfo = file_info(entry, ftype)
+            finfo = file_info(entry, ftype, subs)
             node["files"].append(finfo)
     return node
  
@@ -1122,6 +1138,17 @@ def api_tags_list():
     return jsonify([dict(r) for r in rows])
  
  
+@app.route("/api/file-tags", methods=["GET"])
+def api_file_tags():
+    """Tüm dosya-etiket bağları tek istekte: {"files": {yol: [etiket_id, ...]}}."""
+    with get_db() as db:
+        rows = db.execute("SELECT file_path, tag_id FROM file_tags").fetchall()
+    files = {}
+    for r in rows:
+        files.setdefault(r["file_path"], []).append(r["tag_id"])
+    return jsonify({"files": files})
+
+
 @app.route("/api/tags", methods=["POST"])
 def api_tags_add():
     """
