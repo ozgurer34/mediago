@@ -18,6 +18,7 @@ Kurulum (`bash kur.sh`) uygulama menüsüne `mediago` kısayolunu ekler. **Kapat
 ## Özellikler
 
 - **Kütüphane (üç panel):** solda Tümü, Favoriler, etiketler ve klasör ağacı; ortada liste ya da ızgara; sağda seçilenin detayı. Çift tıklama ya da Enter açar. Uzun listeler kaydırdıkça parça parça yüklenir.
+- **Koleksiyonlar:** birden çok klasör izlenirken sol üstten seçilir; etiketler, favoriler, son izlenenler ve arama yalnızca seçili koleksiyonu gösterir. Klasörler ve etiketler ayrı sekmelerdedir; alt klasörler okla açılır. Tür süzgeci (Hepsi/Video/Resim/Ses) her yerde geçerlidir ve görünüm tercihleri sonraki açılışta hatırlanır.
 - **Son izlenenler:** yalnızca "Tümü"de, en üstte; karta tıklayınca video doğrudan açılır.
 - **Etiketler:** mevcut etiketlerden seçilir; yazım farkıyla (ı/i, büyük/küçük) kopya oluşmaz, benzer yazımda mevcut etiket önerilir.
 - **Karşılama sayfası (`#karsilama`):** envanter tablosu ve kısayollar; üstteki "Özet" düğmesiyle her zaman açılır.

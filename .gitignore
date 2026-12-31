@@ -1,5 +1,6 @@
 venv/
 cache.json
 mediago.db
+mediago.db-*
 __pycache__/
 *.pyc

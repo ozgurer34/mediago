@@ -5,7 +5,7 @@
  */
 
 import { state }                      from './state.js';
-import { api, esc }                   from './utils.js';
+import { api, esc, thumbToUrl }       from './utils.js';
 import { icon }                       from './icons.js';
 import { go, slugFor }                from './router.js';
 import { openPlayer }                 from './player.js';
@@ -54,9 +54,9 @@ function countVideos(n) {
   return c;
 }
 
-// ── Koleksiyonlar ────────────────────────────────────────────────────────
+// ── Hızlı geçişler ───────────────────────────────────────────────────────
 const COLLECTIONS = [
-  { label: 'Tümü (ana sayfa)', ic: 'house', run: () => go('') },
+  { label: 'Tümü', ic: 'house', run: () => go('') },
   { label: 'Son izlenenler', ic: 'film',   run: () => go('izlenenler') },
   { label: 'Son eklenenler', ic: 'film',   run: () => go('yeni') },
   { label: 'Favoriler',      ic: 'star',   run: () => go('favoriler') },
@@ -72,11 +72,11 @@ function compute(q) {
   const sections = [];
 
   if (!tokens.length) {
-    sections.push({ title: 'Koleksiyonlar', items: COLLECTIONS.map(c => ({
-      ic: c.ic, title: c.label, hint: 'Koleksiyon', run: c.run })) });
+    sections.push({ title: 'Git', tiles: true, items: COLLECTIONS.map(c => ({
+      ic: c.ic, title: c.label, run: c.run })) });
     if (recent.length) {
       sections.push({ title: 'Son izlenenler', items: recent.map((f, i) => ({
-        ic: 'film', title: stripExt(f.name), hint: f.folder || '',
+        ic: 'film', img: f.thumb_jpg || f.thumb_sprite, title: stripExt(f.name), hint: f.folder || '',
         run: () => openPlayer(recent, i) })) });
     }
     return sections;
@@ -85,8 +85,8 @@ function compute(q) {
   const cols = COLLECTIONS
     .map(c => ({ c, s: score(fold(c.label), tokens) })).filter(x => x.s >= 0)
     .sort((a, b) => b.s - a.s);
-  if (cols.length) sections.push({ title: 'Koleksiyonlar', items: cols.map(({ c }) => ({
-    ic: c.ic, title: c.label, hint: 'Koleksiyon', run: c.run })) });
+  if (cols.length) sections.push({ title: 'Git', items: cols.map(({ c }) => ({
+    ic: c.ic, title: c.label, run: c.run })) });
 
   const { folders, videos } = index();
   const fm = folders.map(f => ({ f, s: score(f.fold, tokens) })).filter(x => x.s >= 0)
@@ -100,7 +100,7 @@ function compute(q) {
   if (vm.length) {
     const files = vm.map(x => x.v.file);
     sections.push({ title: 'Videolar', items: vm.map(({ v }, i) => ({
-      ic: 'film', title: stripExt(v.file.name), hint: v.folder,
+      ic: 'film', img: v.file.thumb_jpg || v.file.thumb_sprite, title: stripExt(v.file.name), hint: v.folder,
       run: () => openPlayer(files, i) })) });
   }
   return sections;
@@ -120,16 +120,20 @@ function render() {
     h.className = 'cmdk-group';
     h.textContent = sec.title;
     list.appendChild(h);
+    const box = document.createElement('div');
+    box.className = sec.tiles ? 'cmdk-tiles' : 'cmdk-rows';
+    list.appendChild(box);
     for (const it of sec.items) {
       const el = document.createElement('div');
       el.className = 'cmdk-item';
       el.setAttribute('role', 'option');
       el.id = `cmdk-opt-${rows.length}`;
-      el.innerHTML = `${icon(it.ic, { size: 16 })}<span class="cmdk-t">${esc(it.title)}</span><span class="cmdk-h">${esc(it.hint || '')}</span>`;
+      const art = it.img ? `<img src="${thumbToUrl(it.img)}" alt="" loading="lazy"/>` : icon(it.ic, { size: 16 });
+      el.innerHTML = `<span class="cmdk-art${it.img ? ' pic' : ''}">${art}</span><span class="cmdk-t">${esc(it.title)}</span><span class="cmdk-h">${esc(it.hint || '')}</span>${sec.tiles ? '' : '<kbd class="cmdk-go">↵</kbd>'}`;
       const i = rows.length;
       el.addEventListener('mousemove', () => { if (active !== i) setActive(i, false); });
       el.addEventListener('click', () => runAt(i));
-      list.appendChild(el);
+      box.appendChild(el);
       rows.push({ el, it });
     }
   }
@@ -189,13 +193,13 @@ export function initPalette() {
   dlg.setAttribute('aria-label', 'Komut paleti');
   dlg.innerHTML = `
     <div class="cmdk-top">${icon('search', { size: 16 })}
-      <input class="cmdk-input" type="text" placeholder="Video, klasör veya koleksiyon ara…"
+      <input class="cmdk-input" type="text" placeholder="Video ya da klasör ara…"
              autocomplete="off" spellcheck="false" role="combobox"
              aria-expanded="true" aria-controls="cmdkList"/>
       <kbd>Esc</kbd>
     </div>
     <div class="cmdk-list" id="cmdkList" role="listbox"></div>
-    <div class="cmdk-foot"><span><kbd>↑</kbd><kbd>↓</kbd> gezin</span><span><kbd>Enter</kbd> aç</span></div>`;
+    <div class="cmdk-foot"><span><kbd>↑</kbd><kbd>↓</kbd> gezin</span><span><kbd>Enter</kbd> aç</span><span><kbd>Ctrl</kbd><kbd>K</kbd> kapat</span></div>`;
   document.body.appendChild(dlg);
   input = dlg.querySelector('.cmdk-input');
   list  = dlg.querySelector('.cmdk-list');
@@ -207,6 +211,8 @@ export function initPalette() {
     e.stopPropagation();
     if (e.key === 'ArrowDown')      { e.preventDefault(); setActive(active + 1); }
     else if (e.key === 'ArrowUp')   { e.preventDefault(); setActive(active - 1); }
+    // kutucuklar yan yana: arama boşken sağ/sol ok da gezdirir
+    else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !input.value) { e.preventDefault(); setActive(active + (e.key === 'ArrowRight' ? 1 : -1)); }
     else if (e.key === 'Home' && e.target !== input) { e.preventDefault(); setActive(0); }
     else if (e.key === 'Enter')     { e.preventDefault(); runAt(active); }
   });
