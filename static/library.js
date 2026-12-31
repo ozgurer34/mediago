@@ -189,7 +189,7 @@ function drawSide() {
   // Klasörler ve etiketler ayrı sekmelerde
   const tab = read(TAB_KEY) === 'tags' ? 'tags' : 'folders';
   const tabs = document.createElement('div');
-  tabs.className = 'seg side-tabs';
+  tabs.className = 'seg lib-tabs';
   tabs.innerHTML = [['folders', 'Klasörler'], ['tags', 'Etiketler']]
     .map(([v, l]) => `<button type="button" data-tab="${v}" class="${tab === v ? 'on' : ''}">${l}</button>`).join('');
   tabs.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { write(TAB_KEY, b.dataset.tab); drawSide(); }));

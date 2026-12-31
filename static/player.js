@@ -69,13 +69,11 @@ export function playerKeyHandler(e) {
     case 'w':       e.preventDefault(); _askForMarker(f?.path); break;   // preventDefault: 'w' harfi diyalog kutusuna yazılmasın
     case 'q':       _jumpMarker(-1); break;
     case 'e':       _jumpMarker(+1); break;
-    case 'd':       _prevVideo(); break;
-    case 'f':       _nextVideo(); break;
     case 'p':       _togglePanel(); break;
     case 'b':       _toggleSubtitle(); break;
     case 's':       _player?.getChild('controlBar')?.getChild('SubsCapsButton')?.handleClick(); break;
-    case 'arrowleft':  e.preventDefault(); if (_player) _player.currentTime(Math.max(0, _player.currentTime() - 10)); break;
-    case 'arrowright': e.preventDefault(); if (_player) _player.currentTime(Math.min(_player.duration(), _player.currentTime() + 10)); break;
+    case 'arrowleft':  e.preventDefault(); _skip(-10); break;
+    case 'arrowright': e.preventDefault(); _skip(+10); break;
     case 'arrowup':    e.preventDefault(); if (_player) _player.volume(Math.min(1, _player.volume() + 0.1)); break;
     case 'arrowdown':  e.preventDefault(); if (_player) _player.volume(Math.max(0, _player.volume() - 0.1)); break;
   }
@@ -107,7 +105,7 @@ async function _render(autoplay = false) {
   mediaArea.appendChild(videoEl);
  
   const sidePanel = document.createElement('div');
-  sidePanel.className = 'side-panel hidden';
+  sidePanel.className = 'side-panel closed';
   sidePanel.id        = 'sidePanel';
   wrapper.appendChild(sidePanel);
  
@@ -165,6 +163,7 @@ function _initVideoJS(f, videoEl, sidePanel, autoplay) {
   tb.className = 'mg-title-bar';
   tb.innerHTML = `<b>${esc(f.name.replace(/\.[^.]+$/, ''))}</b><span>${esc(f.path.split('/').slice(-2, -1)[0] || '')}</span>`;
   _player.el().appendChild(tb);
+  _addBigToggle(_player);
   if (prefs.volume !== undefined) _player.volume(prefs.volume);
   if (prefs.muted  !== undefined) _player.muted(prefs.muted);
  
@@ -222,6 +221,28 @@ function _initVideoJS(f, videoEl, sidePanel, autoplay) {
   });
 }
  
+// Ortadaki büyük oynat/durdur düğmesi: durunca hep, oynarken fare üstündeyken görünür
+function _addBigToggle(player) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'mg-big';
+  b.title = 'Oynat / durdur [Boşluk]';
+  const paint = () => { b.innerHTML = icon(player.paused() ? 'play' : 'pause', { size: 34 }); };
+  b.addEventListener('click', e => {
+    e.stopPropagation();
+    b.blur();                       // boşluk tuşu düğmeyi ikinci kez tetiklemesin
+    player.paused() ? player.play() : player.pause();
+  });
+  player.on(['play', 'pause', 'ended'], paint);
+  paint();
+  player.el().appendChild(b);
+}
+ 
+function _skip(sec) {
+  if (!_player) return;
+  _player.currentTime(Math.max(0, Math.min(_player.duration() || 0, _player.currentTime() + sec)));
+}
+ 
 // ── Kontrol Çubuğu ───────────────────────────────────────────────
 function _buildControlBar(f, sidePanel) {
   const vjs = window.videojs;
@@ -238,18 +259,18 @@ function _buildControlBar(f, sidePanel) {
   vjs.registerComponent('CenterGroup', CenterGroup);
   const centerGroup = cb.addChild('CenterGroup', {});
  
-  // Önceki işaret (Q)
-  class PrevMarkerBtn extends Btn {
-    buildCSSClass() { return `vjs-prev-marker-btn vjs-ctrl-btn ${super.buildCSSClass()}`; }
-    handleClick()   { _jumpMarker(-1); }
+  // 10 sn geri (←)
+  class BackBtn extends Btn {
+    buildCSSClass() { return `vjs-back-btn vjs-ctrl-btn ${super.buildCSSClass()}`; }
+    handleClick()   { _skip(-10); }
     createEl()      {
-      const el = super.createEl('button', {}, { title: 'Önceki İşaret [Q]' });
-      el.innerHTML = icon('skip-back', { size: 20 });
+      const el = super.createEl('button', {}, { title: '10 sn geri [←]' });
+      el.innerHTML = icon('rotate-ccw', { size: 20 });
       return el;
     }
   }
-  vjs.registerComponent('PrevMarkerBtn', PrevMarkerBtn);
-  centerGroup.addChild('PrevMarkerBtn', {});
+  vjs.registerComponent('BackBtn', BackBtn);
+  centerGroup.addChild('BackBtn', {});
  
   // İşaret ekle (W)
   class MarkerBtn extends Btn {
@@ -264,18 +285,18 @@ function _buildControlBar(f, sidePanel) {
   vjs.registerComponent('MarkerBtn', MarkerBtn);
   centerGroup.addChild('MarkerBtn', {});
  
-  // Sonraki işaret (E)
-  class NextMarkerBtn extends Btn {
-    buildCSSClass() { return `vjs-next-marker-btn vjs-ctrl-btn ${super.buildCSSClass()}`; }
-    handleClick()   { _jumpMarker(+1); }
+  // 10 sn ileri (→)
+  class ForwardBtn extends Btn {
+    buildCSSClass() { return `vjs-forward-btn vjs-ctrl-btn ${super.buildCSSClass()}`; }
+    handleClick()   { _skip(+10); }
     createEl()      {
-      const el = super.createEl('button', {}, { title: 'Sonraki İşaret [E]' });
-      el.innerHTML = icon('skip-forward', { size: 20 });
+      const el = super.createEl('button', {}, { title: '10 sn ileri [→]' });
+      el.innerHTML = icon('rotate-cw', { size: 20 });
       return el;
     }
   }
-  vjs.registerComponent('NextMarkerBtn', NextMarkerBtn);
-  centerGroup.addChild('NextMarkerBtn', {});
+  vjs.registerComponent('ForwardBtn', ForwardBtn);
+  centerGroup.addChild('ForwardBtn', {});
  
   // ── Sağ grup wrapper ─────────────────────────────────────────
   class RightGroup extends vjs.getComponent('Component') {
@@ -283,6 +304,26 @@ function _buildControlBar(f, sidePanel) {
   }
   vjs.registerComponent('RightGroup', RightGroup);
   const rightGroup = cb.addChild('RightGroup', {});
+ 
+  // Oynatma hızı: tıkladıkça değişir
+  class SpeedBtn extends Btn {
+    buildCSSClass() { return `vjs-speed-btn vjs-ctrl-btn ${super.buildCSSClass()}`; }
+    handleClick()   {
+      const rates = [1, 1.25, 1.5, 2, 0.5, 0.75];
+      _player.playbackRate(rates[(rates.indexOf(_player.playbackRate()) + 1) % rates.length]);
+    }
+    createEl()      {
+      const el = super.createEl('button', {}, { title: 'Oynatma hızı' });
+      el.innerHTML = '<span class="vjs-speed-label">1x</span>';
+      return el;
+    }
+  }
+  vjs.registerComponent('SpeedBtn', SpeedBtn);
+  rightGroup.addChild('SpeedBtn', {});
+  _player.on('ratechange', () => {
+    const label = _player.el().querySelector('.vjs-speed-label');
+    if (label) label.textContent = `${_player.playbackRate()}x`;
+  });
  
   // Altyazı toggle (B)
   class SubtitleBtn extends Btn {
@@ -418,34 +459,21 @@ function _buildSidePanel(panel, filePath) {
 }
  
 // ── Panel Aç/Kapat ────────────────────────────────────────────────
+// Panel videonun üstüne kayar; video yerinden oynamaz.
 function _togglePanel() {
   const panel = document.getElementById('sidePanel');
   if (!panel) return;
-  const isHidden = panel.classList.contains('hidden');
-  if (isHidden) {
-    panel.classList.remove('hidden');
-    setTimeout(() => document.addEventListener('click', _outsideClickHandler, { once: true }), 0);
-  } else {
-    panel.classList.add('hidden');
-  }
+  const open = !panel.classList.toggle('closed');
+  document.removeEventListener('click', _outsideClickHandler);
+  // açan tıklama paneli hemen geri kapatmasın diye dinleyici sonraki turda eklenir
+  if (open) setTimeout(() => document.addEventListener('click', _outsideClickHandler), 0);
 }
  
 function _outsideClickHandler(e) {
   const panel = document.getElementById('sidePanel');
-  if (!panel) return;
-  if (panel.contains(e.target)) {
-    setTimeout(() => document.addEventListener('click', _outsideClickHandler, { once: true }), 0);
-  } else {
-    panel.classList.add('hidden');
-  }
-}
- 
-// ── Playlist Navigasyonu ─────────────────────────────────────────
-function _prevVideo() {
-  if (state.player.index > 0) { _saveNow(); state.player.index--; _render(true); }
-}
-function _nextVideo() {
-  if (state.player.index < state.player.list.length - 1) { _saveNow(); state.player.index++; _render(true); }
+  if (panel && (panel.contains(e.target) || e.target.closest('.vjs-playlist-btn'))) return;
+  panel?.classList.add('closed');
+  document.removeEventListener('click', _outsideClickHandler);
 }
  
 // ── Marker İşlemleri ─────────────────────────────────────────────
@@ -644,7 +672,6 @@ function _showContextMenu(x, y) {
     <div class="ctx-sep"></div>
     <div class="ctx-row"><span>W</span><span>İşaret ekle</span></div>
     <div class="ctx-row"><span>Q / E</span><span>Önceki / sonraki işaret</span></div>
-    <div class="ctx-row"><span>D / F</span><span>Önceki / sonraki video</span></div>
     <div class="ctx-sep"></div>
     <div class="ctx-row"><span>P</span><span>Playlist</span></div>
     <div class="ctx-row"><span>B</span><span>Altyazı aç/kapat</span></div>
